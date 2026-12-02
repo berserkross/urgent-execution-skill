@@ -4,7 +4,7 @@
 
 > 给 AI Agent 的会话级执行加速技能：一行开启，一行退出；只作用于当前会话。
 
-![version](https://img.shields.io/badge/version-1.2.0-blue)
+![version](https://img.shields.io/badge/version-1.3.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
@@ -42,11 +42,34 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 ├── .gitignore
 ├── 02-编写迭代与验证报告.md
 ├── 03-通用安装交付文档.md
+├── installer/
+│   └── install.py     # 3×2 安装矩阵（纯标准库）
+├── tests/
+│   └── validate.py    # 协议与安装器检查
 └── urgent-execution/
     └── SKILL.md
 ```
 
 > 两份文档保留在根目录，是为了让 `SKILL.md` 中的路径引用保持有效，也不影响已经安装到各宿主的核心文件哈希。
+
+## 快速开始（安装器）
+
+仓库自带单文件安装器 `installer/install.py`，只用 Python 标准库。3 种口令集 × 2 种安装范围，共六种装法：
+
+| 口令集 | 只装指定宿主 | 装到本机所有探测到的宿主 |
+|---|---|---|
+| 仅中文（`【急急如律令】` / `【return 0】`） | `python installer/install.py --harness cc --tokens cn` | `python installer/install.py --harness all --tokens cn` |
+| 仅斜杠（`/urgent` / `/urgent-off`） | `python installer/install.py --harness dt --tokens slash` | `python installer/install.py --harness all --tokens slash` |
+| 两者（默认） | `python installer/install.py --harness codex --tokens both` | `python installer/install.py --harness all --tokens both` |
+
+- `--harness`：`cc`、`codex`、`dsh`、`dt` 或 `all`。`all` 只装本机探测到的宿主：`~/.claude`、`~/.codex`、`DSH_HOME`（默认 `~/.dsh`）、DeepTutor 数据目录。
+- `--dry-run`：只打印计划，不写文件。
+- `--uninstall`：删除技能目录与路由块（其余内容保留）。
+- `--dt-skills-root <路径>`：DeepTutor 技能根不标准时显式指定。
+- 安装器按口令集裁剪 `SKILL.md` 的 description、激活条目、任务句与退出句，并在 frontmatter 写 `variant: cn|slash|both`；`both` 与仓库文件逐字一致。DeepTutor 的 always-on router 同步裁剪。
+- 修改前自动备份为 `*.bak-<时间戳>`；路由写入 `<!-- urgent-execution:begin/end -->` 标记块，重复安装只替换该块，旧版无标记路由会原地升级。安装器不碰模型 endpoint、凭据、权限或无关设置。
+
+> **为什么没有 `.exe`**：安装器是纯标准库 Python，四个宿主和 CI 都能直接运行；打包 exe 会引入 PyInstaller 供应链、平台绑定和杀软误报，收益不足以抵消成本。需要单文件分发时，`install.py` 本身就是单文件。
 
 ## 快速开始（手动）
 
@@ -168,7 +191,7 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 
 ## 版本与变更
 
-当前版本：**1.2.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本：**1.3.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。技能核心仍为 1.2.0；1.3.0 新增安装器与安装矩阵，不改变口令语义。
 
 ## 贡献
 

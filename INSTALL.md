@@ -4,6 +4,26 @@ This guide covers the **manual** installation for the four supported harnesses, 
 
 For the short version, see [README.md](README.md). For the technical adaptation contract (origin, per-session state, strict vs best-effort), see [03-通用安装交付文档.md](03-通用安装交付文档.md) (in Chinese).
 
+## Installer (recommended)
+
+`installer/install.py` is a single-file installer that uses only the Python standard library — no `pip install` first. Six ways to install:
+
+| Token set | One host only | Every host detected on this PC |
+|---|---|---|
+| Chinese only (`【急急如律令】` / `【return 0】`) | `python installer/install.py --harness cc --tokens cn` | `python installer/install.py --harness all --tokens cn` |
+| Slash only (`/urgent` / `/urgent-off`) | `python installer/install.py --harness dt --tokens slash` | `python installer/install.py --harness all --tokens slash` |
+| Both (default) | `python installer/install.py --harness codex --tokens both` | `python installer/install.py --harness all --tokens both` |
+
+- `--harness cc|codex|dsh|dt|all`: `all` handles only what it detects (`~/.claude`, `~/.codex`, `DSH_HOME` or `~/.dsh`, and the DeepTutor data directory).
+- Rehearse first: add `--dry-run` at any time to print the paths and byte counts without writing.
+- Uninstall: `python installer/install.py --uninstall --harness all`; it removes only the skill directory and the marked route block.
+- If the DeepTutor skills root is not under the default data directory: `--dt-skills-root <path>`.
+- The installer prunes the skill to the chosen token set: `cn` drops the `/urgent` and `/urgent-off` entries and rewrites the description, task and exit clauses; `slash` does the opposite; `both` is byte-identical to the repository file. It writes `variant: cn|slash|both` to the frontmatter for easy verification. The DeepTutor always-on router is pruned the same way.
+- Modified files are backed up as `*.bak-<timestamp>`; the route lives in a `<!-- urgent-execution:begin/end -->` block, so re-installs replace it in place and legacy unmarked routes are upgraded.
+- The installer never changes model endpoints, credentials, permissions, or unrelated settings.
+
+The manual steps below remain valid for reviewing installer behavior or for step-by-step execution in restricted environments.
+
 ## Before you start
 
 - Identify your harness and version, and the actual paths it uses. The paths below are defaults; they may differ by version, launch configuration, or profile.
@@ -132,6 +152,7 @@ Append the host-specific line from the relevant section below. The route is **no
 ---
 name: urgent-execution-router
 description: 急急如律令的首行控制路由；始终加载，仅识别口令与会话状态，不构成激活。
+variant: both
 always: true
 ---
 

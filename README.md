@@ -4,7 +4,7 @@
 
 > A session-scoped execution-speed skill for AI agents: one line to turn it on, one line to turn it off.
 
-![version](https://img.shields.io/badge/version-1.2.0-blue)
+![version](https://img.shields.io/badge/version-1.3.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
@@ -42,11 +42,34 @@ When ON, the skill asks the agent to minimize time-to-verified-delivery while me
 ├── .gitignore
 ├── 02-编写迭代与验证报告.md
 ├── 03-通用安装交付文档.md
+├── installer/
+│   └── install.py     # 3×2 install matrix (standard library only)
+├── tests/
+│   └── validate.py    # protocol and installer checks
 └── urgent-execution/
     └── SKILL.md
 ```
 
 > The two documents remain at the repository root so that path references inside `SKILL.md` stay valid and the hashes of installed copies do not change.
+
+## Quick start (installer)
+
+The repository ships a single-file installer, `installer/install.py`, using only the Python standard library. Three token sets × two scopes give six ways to install:
+
+| Token set | One host only | Every host detected on this PC |
+|---|---|---|
+| Chinese only (`【急急如律令】` / `【return 0】`) | `python installer/install.py --harness cc --tokens cn` | `python installer/install.py --harness all --tokens cn` |
+| Slash only (`/urgent` / `/urgent-off`) | `python installer/install.py --harness dt --tokens slash` | `python installer/install.py --harness all --tokens slash` |
+| Both (default) | `python installer/install.py --harness codex --tokens both` | `python installer/install.py --harness all --tokens both` |
+
+- `--harness`: `cc`, `codex`, `dsh`, `dt`, or `all`. `all` installs only what it detects: `~/.claude`, `~/.codex`, `DSH_HOME` (default `~/.dsh`), and the DeepTutor data directory.
+- `--dry-run`: print the plan without writing.
+- `--uninstall`: remove the skill directory and route block, leaving everything else intact.
+- `--dt-skills-root <path>`: point at a non-standard DeepTutor skills root.
+- The installer prunes `SKILL.md` (description, activation bullets, task and exit clauses) to the chosen token set and writes `variant: cn|slash|both` to the frontmatter; `both` is byte-identical to the repository file. The DeepTutor always-on router is pruned the same way.
+- Modified files are backed up as `*.bak-<timestamp>`; routes live in a `<!-- urgent-execution:begin/end -->` block, so re-installs replace the block in place and legacy unmarked routes are upgraded. The installer never touches model endpoints, credentials, permissions, or unrelated settings.
+
+> **Why there is no `.exe`**: the installer is pure standard-library Python and runs on all four hosts and in CI. Packaging an exe adds a PyInstaller supply chain, platform lock-in, and antivirus false positives without buying anything: `install.py` already is the single file you distribute.
 
 ## Quick start (manual)
 
@@ -168,7 +191,7 @@ Minimal checks (the full A01–A20 matrix is in [02-编写迭代与验证报告.
 
 ## Versioning
 
-Current version: **1.2.0**. See [CHANGELOG.md](CHANGELOG.md).
+Current version: **1.3.0**. See [CHANGELOG.md](CHANGELOG.md). The skill core is still 1.2.0; 1.3.0 adds the installer and install matrix without changing token semantics.
 
 ## Contributing
 

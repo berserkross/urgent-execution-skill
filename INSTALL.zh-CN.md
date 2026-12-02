@@ -4,6 +4,26 @@
 
 只想看最短步骤：见 [README.zh-CN.md](README.zh-CN.md)。想看技术适配契约（来源、会话状态、严格/尽力适配）：见 [03-通用安装交付文档.md](03-通用安装交付文档.md)。
 
+## 安装器（推荐）
+
+`installer/install.py` 是纯标准库单文件安装器，不用先 `pip install`。六种装法：
+
+| 口令集 | 只装指定宿主 | 装到本机所有探测到的宿主 |
+|---|---|---|
+| 仅中文（`【急急如律令】` / `【return 0】`） | `python installer/install.py --harness cc --tokens cn` | `python installer/install.py --harness all --tokens cn` |
+| 仅斜杠（`/urgent` / `/urgent-off`） | `python installer/install.py --harness dt --tokens slash` | `python installer/install.py --harness all --tokens slash` |
+| 两者（默认） | `python installer/install.py --harness codex --tokens both` | `python installer/install.py --harness all --tokens both` |
+
+- `--harness cc|codex|dsh|dt|all`：`all` 只处理探测到的宿主（`~/.claude`、`~/.codex`、`DSH_HOME` 或 `~/.dsh`、DeepTutor 数据目录）。
+- 先演练：任何时候都可以加 `--dry-run`，只打印将写入的路径与字节数。
+- 卸载：`python installer/install.py --uninstall --harness all`；只删除技能目录与标记路由块，其余内容保留。
+- DeepTutor 技能根不在默认数据目录时：`--dt-skills-root <路径>`。
+- 安装器会按 `--tokens` 裁剪技能：`cn` 删除 `/urgent`、`/urgent-off` 条目并改写 description、任务句、退出句；`slash` 做相反裁剪；`both` 与仓库文件逐字一致。frontmatter 会写 `variant: cn|slash|both` 便于核对。DeepTutor 的 always-on router 同样裁剪。
+- 修改前自动备份 `*.bak-<时间戳>`；路由用 `<!-- urgent-execution:begin/end -->` 标记块，重复安装原地替换，旧版无标记路由会升级为标记块。
+- 安装器不修改模型 endpoint、凭据、权限或无关设置。
+
+下面的手动步骤仍然有效，适合审查安装器行为或在受限环境里逐步执行。
+
 ## 开始前
 
 - 先确认宿主、版本和实际路径；下面的路径是默认值，可能因版本、启动参数或 profile 不同而变化。
@@ -132,6 +152,7 @@ OFF 时恢复通常策略，继续已授权任务。阅读或安装文档不构�
 ---
 name: urgent-execution-router
 description: 急急如律令的首行控制路由；始终加载，仅识别口令与会话状态，不构成激活。
+variant: both
 always: true
 ---
 

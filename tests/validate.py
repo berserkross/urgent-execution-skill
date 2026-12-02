@@ -122,3 +122,24 @@ assert (root / "urgent-execution/SKILL.md").read_text(encoding="utf8").startswit
 print("Speed matrix: 40/40; documentation paths and metadata OK")
 assert speed_override(urgent=True, new_turn=True, inherited_tier="default",
                       service_tiers=catalog, manual_choice=True) == {}
+
+import importlib.util
+spec = importlib.util.spec_from_file_location("ue_install", root / "installer" / "install.py")
+installer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(installer)
+source = (root / "urgent-execution" / "SKILL.md").read_text(encoding="utf-8")
+assert installer.render_skill("both") == source
+cn_variant = installer.render_skill("cn")
+slash_variant = installer.render_skill("slash")
+assert "【急急如律令】" in cn_variant and "【return 0】" in cn_variant and "/urgent" not in cn_variant
+assert "/urgent" in slash_variant and "/urgent-off" in slash_variant
+assert "【急急如律令】" not in slash_variant and "【return 0】" not in slash_variant
+assert "variant: cn" in cn_variant and "variant: slash" in slash_variant
+for tokens in ("cn", "slash", "both"):
+    router = installer.render_router(tokens)
+    assert "always: true" in router and f"variant: {tokens}" in router
+    route = installer.render_route(tokens)
+    assert installer.BEGIN in route and installer.END in route
+assert "【急急如律令】" not in installer.render_router("slash")
+assert "/urgent" not in installer.render_router("cn")
+print("Installer: 3 token sets x 2 scopes OK")

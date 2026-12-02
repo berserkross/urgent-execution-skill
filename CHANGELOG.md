@@ -5,6 +5,27 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- `installer/install.py`：纯标准库单文件安装器，支持 `--tokens cn|slash|both` × `--harness cc|codex|dsh|dt|all` 六种装法，含 `--dry-run`、`--uninstall`、`--dt-skills-root`。
+- 安装器按口令集裁剪 `SKILL.md` 的 description、激活条目、任务句与退出句，并写 `variant:` 标记；`both` 与仓库文件逐字一致。DeepTutor 的 always-on router 同步裁剪。
+- 路由改用 `<!-- urgent-execution:begin/end -->` 标记块；重复安装原地替换，旧版无标记路由会被识别并升级，未知手写路由则跳过并提示人工合并。
+- 修改前自动备份 `*.bak-<时间戳>`；卸载只删除技能目录与标记路由块。
+- `tests/validate.py` 增加安装器渲染检查：三种口令集的口令包含/排除、router 变体，以及 `both` 与仓库文件逐字一致。
+
+### Changed
+
+- README（中英）新增“快速开始（安装器）”与 3×2 安装矩阵；目录结构补充 `installer/`、`tests/`。
+- INSTALL（中英）新增安装器章节，手动步骤保留作为审查与受限环境的后备。
+- `03-通用安装交付文档.md` 版本升至 1.3.0，并补充安装器说明。
+
+### Notes
+
+- 技能核心仍为 1.2.0，口令语义不变；1.3.0 只增加安装方式。
+- 不提供 `.exe`：安装器是纯标准库 Python，四宿主与 CI 可直接运行；打包 exe 会引入 PyInstaller 供应链、平台绑定和杀软误报，收益不足。单文件分发时 `install.py` 本身就是单文件。
+
 ## [1.2.0] - 2026-12-02
 
 ### Added
