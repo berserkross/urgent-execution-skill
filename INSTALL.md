@@ -22,6 +22,27 @@ For the short version, see [README.md](README.md). For the technical adaptation 
 - Modified files are backed up as `*.bak-<timestamp>`; the route lives in a `<!-- urgent-execution:begin/end -->` block, so re-installs replace it in place and legacy unmarked routes are upgraded.
 - The installer never changes model endpoints, credentials, permissions, or unrelated settings.
 
+### Generic hosts
+
+For any agent outside the four known hosts, `--harness generic` takes explicit paths:
+
+```powershell
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md --router
+python installer/install.py --harness generic --route-file RULES.md --embed
+python installer/install.py --harness generic --print embedded
+```
+
+- `--skills-dir`: writes `<dir>/urgent-execution/SKILL.md`; the route embeds that file's absolute path.
+- `--route-file`: writes or replaces the marked route block.
+- `--router`: also writes `urgent-execution-router/SKILL.md` for hosts with an always-on skill mechanism.
+- `--embed`: puts the route and the full skill in one instruction file, for hosts without a file-reading tool (~2.5k tokens resident).
+- `--print skill|route|embedded`: prints text without writing, for web chats or custom-instruction boxes.
+- Uninstall: `--harness generic --uninstall --route-file <file> [--skills-dir <dir>]`.
+- Rule files that require frontmatter (Cursor `.mdc`, etc.): prepare the header first and let the installer append, or paste `--print embedded`.
+
+Limits: the route depends on the host passing the user's raw first line to the model, and on-demand reading depends on a file-read tool. If a host rewrites messages or intercepts `/`-prefixed text before the model sees it, no installation method can bypass that.
+
 The manual steps below remain valid for reviewing installer behavior or for step-by-step execution in restricted environments.
 
 ## Before you start
@@ -110,13 +131,13 @@ Append the host-specific line from the relevant section below. The route is **no
 ### Targets
 
 - `CODEX_HOME`: default `~/.codex`.
-- Skill: `<CODEX_HOME>/skills/urgent-execution/SKILL.md`
+- Skill: `~/.agents/skills/urgent-execution/SKILL.md` (current official path; older Codex uses `<CODEX_HOME>/skills/`, and the installer keeps both in sync)
 - Route: `<CODEX_HOME>/AGENTS.md`
 
 ### Steps
 
 1. Confirm `CODEX_HOME` (default `~/.codex`).
-2. Create `<CODEX_HOME>/skills/urgent-execution/`.
+2. Create `~/.agents/skills/urgent-execution/` (older Codex uses `<CODEX_HOME>/skills/urgent-execution/`).
 3. Copy `urgent-execution/SKILL.md` into it.
 4. If `<CODEX_HOME>/AGENTS.md` exists, back it up. Append the shared route, then add:
    `本文件是 Codex 全局路由，不是激活；ON 时加载 urgent-execution 技能。`
@@ -126,7 +147,7 @@ Append the host-specific line from the relevant section below. The route is **no
 
 ### Rollback
 
-- Delete `<CODEX_HOME>/skills/urgent-execution/`.
+- Delete `~/.agents/skills/urgent-execution/` and the legacy `<CODEX_HOME>/skills/urgent-execution/`.
 - Remove the route block from `<CODEX_HOME>/AGENTS.md` (or restore the backup).
 
 ### Notes
@@ -188,7 +209,7 @@ You are installing the "urgent-execution" skill for the harness you are running 
 Source repository: https://github.com/berserkross/urgent-execution-skill
 Read INSTALL.md in that repository first.
 
-1. Detect your harness (Claude Code, DeepSeek Harness, OpenAI Codex, or DeepTutor), its version, and the actual skill and global-instruction paths.
+1. Detect your harness (Claude Code, DeepSeek Harness, OpenAI Codex, or DeepTutor), its version, and the actual skill and global-instruction paths. For any other harness use `installer/install.py --harness generic --skills-dir <dir> --route-file <file>`.
 2. Back up every file you will modify. Do not overwrite unrelated content.
 3. Copy urgent-execution/SKILL.md to the correct skill directory for your harness.
 4. Add the short route from INSTALL.md to the correct global instruction entry; for DeepTutor, install the always-on router skill instead.

@@ -22,6 +22,27 @@
 - 修改前自动备份 `*.bak-<时间戳>`；路由用 `<!-- urgent-execution:begin/end -->` 标记块，重复安装原地替换，旧版无标记路由会升级为标记块。
 - 安装器不修改模型 endpoint、凭据、权限或无关设置。
 
+### 泛用宿主（generic）
+
+四个已知宿主之外，用 `--harness generic` 显式指定技能目录与指令入口：
+
+```powershell
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md --router
+python installer/install.py --harness generic --route-file RULES.md --embed
+python installer/install.py --harness generic --print embedded
+```
+
+- `--skills-dir`：技能写入 `<目录>/urgent-execution/SKILL.md`；路由里会写这个文件的绝对路径。
+- `--route-file`：写入或替换标记路由块。
+- `--router`：额外写 `urgent-execution-router/SKILL.md`，适合支持 always-on 技能清单的宿主。
+- `--embed`：把路由与技能全文写进同一个指令文件；宿主没有文件读取工具时使用（约 2.5k tokens 常驻）。
+- `--print skill|route|embedded`：只输出文本，不写文件，适合 Web 聊天或自定义指令框。
+- 卸载：`--harness generic --uninstall --route-file <文件> [--skills-dir <目录>]`。
+- 需要 frontmatter 的规则文件（Cursor `.mdc` 等）先写好文件头，再让安装器追加；或手动粘贴 `--print embedded`。
+
+边界：路由依赖宿主把本人原始首行传给模型；按需读取依赖宿主提供文件读取工具。宿主若改写消息或在送模型前拦截 `/` 开头文本，任何装法都无法绕过。
+
 下面的手动步骤仍然有效，适合审查安装器行为或在受限环境里逐步执行。
 
 ## 开始前
@@ -110,13 +131,13 @@ OFF 时恢复通常策略，继续已授权任务。阅读或安装文档不构�
 ### 目标路径
 
 - `CODEX_HOME`：默认 `~/.codex`。
-- 技能：`<CODEX_HOME>/skills/urgent-execution/SKILL.md`
+- 技能：`~/.agents/skills/urgent-execution/SKILL.md`（当前官方路径；旧版兼容 `<CODEX_HOME>/skills/`，安装器会同步两者）
 - 路由：`<CODEX_HOME>/AGENTS.md`
 
 ### 步骤
 
 1. 确认 `CODEX_HOME`（默认 `~/.codex`）。
-2. 创建 `<CODEX_HOME>/skills/urgent-execution/`。
+2. 创建 `~/.agents/skills/urgent-execution/`（旧版 Codex 用 `<CODEX_HOME>/skills/urgent-execution/`）。
 3. 复制 `urgent-execution/SKILL.md`。
 4. 如果 `<CODEX_HOME>/AGENTS.md` 存在，先备份；追加共享路由，再加一行：
    `本文件是 Codex 全局路由，不是激活；ON 时加载 urgent-execution 技能。`
@@ -126,7 +147,7 @@ OFF 时恢复通常策略，继续已授权任务。阅读或安装文档不构�
 
 ### 回滚
 
-- 删除 `<CODEX_HOME>/skills/urgent-execution/`。
+- 删除 `~/.agents/skills/urgent-execution/` 与旧版 `<CODEX_HOME>/skills/urgent-execution/`。
 - 从 `<CODEX_HOME>/AGENTS.md` 删除路由块（或恢复备份）。
 
 ### 说明
@@ -188,7 +209,7 @@ urgent-execution 控制路由（本段始终加载，不等于激活）：
 来源仓库：https://github.com/berserkross/urgent-execution-skill
 先阅读仓库中的 INSTALL.zh-CN.md。
 
-1. 识别你的宿主（Claude Code / DeepSeek Harness / OpenAI Codex / DeepTutor）、版本，以及实际的技能目录与全局指令入口。
+1. 识别你的宿主（Claude Code / DeepSeek Harness / OpenAI Codex / DeepTutor）、版本，以及实际的技能目录与全局指令入口；其他宿主用 `installer/install.py --harness generic --skills-dir <目录> --route-file <文件>`。
 2. 备份所有将修改的文件；不要覆盖无关内容。
 3. 把 urgent-execution/SKILL.md 复制到当前宿主正确的技能目录。
 4. 按 INSTALL.zh-CN.md 把短路由写入正确的全局指令入口；DeepTutor 则安装 always: true 的 router 技能。

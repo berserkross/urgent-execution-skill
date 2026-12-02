@@ -143,3 +143,29 @@ for tokens in ("cn", "slash", "both"):
 assert "【急急如律令】" not in installer.render_router("slash")
 assert "/urgent" not in installer.render_router("cn")
 print("Installer: 3 token sets x 2 scopes OK")
+
+import tempfile
+route_with_path = installer.render_route("both", r"C:\tools\urgent\SKILL.md")
+assert r"C:\tools\urgent\SKILL.md 全文" in route_with_path
+assert "已安装 urgent-execution/SKILL.md" not in route_with_path
+embedded = installer.render_embedded("both", root / "urgent-execution" / "SKILL.md")
+assert installer.BEGIN in embedded and installer.END in embedded
+assert "无需读取其他文件" in embedded and "## 技能全文（内联）" in embedded
+assert "name: urgent-execution" not in embedded.split("## 技能全文（内联）")[0]
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    paths = {"skills": tmp / "skills", "route": tmp / "AGENTS.md"}
+    installer.install_generic(paths, "slash", root / "urgent-execution" / "SKILL.md", False, True, False)
+    assert (tmp / "skills" / "urgent-execution" / "SKILL.md").is_file()
+    assert (tmp / "skills" / "urgent-execution-router" / "SKILL.md").is_file()
+    text = (tmp / "AGENTS.md").read_text(encoding="utf-8")
+    assert installer.BEGIN in text and str(tmp / "skills" / "urgent-execution" / "SKILL.md") in text
+    installer.uninstall_host("generic", paths, False)
+    assert not (tmp / "skills" / "urgent-execution").exists()
+    assert not (tmp / "skills" / "urgent-execution-router").exists()
+    assert installer.BEGIN not in (tmp / "AGENTS.md").read_text(encoding="utf-8")
+    embed_path = tmp / "RULES.md"
+    installer.install_generic({"route": embed_path}, "cn", root / "urgent-execution" / "SKILL.md", False, False, True)
+    embedded_written = embed_path.read_text(encoding="utf-8")
+    assert "## 技能全文（内联）" in embedded_written and "【急急如律令】" in embedded_written
+print("Generic installer: route path, embed, install and uninstall OK")

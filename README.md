@@ -4,7 +4,7 @@
 
 > A session-scoped execution-speed skill for AI agents: one line to turn it on, one line to turn it off.
 
-![version](https://img.shields.io/badge/version-1.3.0-blue)
+![version](https://img.shields.io/badge/version-1.4.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
@@ -71,13 +71,74 @@ The repository ships a single-file installer, `installer/install.py`, using only
 
 > **Why there is no `.exe`**: the installer is pure standard-library Python and runs on all four hosts and in CI. Packaging an exe adds a PyInstaller supply chain, platform lock-in, and antivirus false positives without buying anything: `install.py` already is the single file you distribute.
 
+## Generic installation (any harness)
+
+The skill itself is plain Markdown and is not tied to Claude Code, DSH, Codex, or DeepTutor. Since 1.4.0 the installer has a `--harness generic` mode that lets you specify where the skill file goes and where the route goes, so any agent that loads instructions can use it:
+
+| Host capability | Command | Effect |
+|---|---|---|
+| Skill directory + global instruction file | `--harness generic --skills-dir <dir> --route-file <file>` | Skill is discoverable; the route carries the skill's absolute path and reads it on ON |
+| Always-on skill mechanism | add `--router` | Also writes `urgent-execution-router/SKILL.md` |
+| Instruction file only, model can read files | same as above | The absolute path in the route lets the model read the skill |
+| System prompt / custom instructions only, no file reads | `--harness generic --route-file <file> --embed` | Route and full skill inlined (~2.5k tokens resident) |
+| Web chat only, cannot write files | `--print embedded` (or `skill`, `route`) | Output text for manual paste |
+
+```powershell
+# Generic: project skill directory + an AGENTS.md-style instruction file
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md
+
+# Hosts with an always-on skill mechanism
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md --router
+
+# Only one system prompt, no file-reading tool
+python installer/install.py --harness generic --route-file RULES.md --embed
+
+# Manual paste
+python installer/install.py --harness generic --print embedded
+```
+
+- The route is still wrapped in `<!-- urgent-execution:begin/end -->`, so re-installs replace it in place; `--uninstall --harness generic --route-file <file> [--skills-dir <dir>]` removes only the skill and the marked block.
+- `--tokens cn|slash|both` works for generic mode too.
+- Rule files that require YAML frontmatter (Cursor `.mdc`, some IDE rule formats) need that header prepared first; let the installer append the marked block, or paste `--print embedded`.
+- **Limits unchanged**: the route is best-effort and depends on the host handing the user's raw first line to the model; reading the skill on demand depends on a file-reading tool. If a host rewrites user messages or intercepts `/`-prefixed text before the model sees it, no installation method can bypass that.
+
+### Host entry points at a glance
+
+Most mainstream coding agents now support Agent Skills natively (a directory with `SKILL.md`), and many also read `AGENTS.md` and `.agents/skills/`. One command therefore covers several hosts:
+
+```powershell
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md
+```
+
+| Host | Route entry | Skill discovery | Suggested |
+|---|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` | `--harness cc` |
+| DeepSeek Harness | `<DSH_HOME>/AGENTS.md` | `<DSH_HOME>/skills/` | `--harness dsh` |
+| OpenAI Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` (legacy `~/.codex/skills/` kept in sync) | `--harness codex` |
+| DeepTutor | skill catalog (no route file) | account skill root `skills/*/SKILL.md` | `--harness dt` |
+| Cursor | `AGENTS.md` or `.cursor/rules/*.mdc` | `.cursor/skills/`, `.agents/skills/`, `.claude/skills/` | generic |
+| Windsurf / Devin Desktop | `AGENTS.md`, `.devin/rules/` | `.agents/skills/`, `.devin/skills/` (legacy `.windsurf/` accepted) | generic |
+| Cline | `.clinerules/`, `.cline/rules/` | `.cline/skills/`, `.claude/skills/` | generic |
+| Roo Code | `.roo/rules/`, `AGENTS.md` | `.roo/skills/`, `.agents/skills/` | generic |
+| Gemini CLI | `GEMINI.md` | `.gemini/skills/`, `.agents/skills/` | generic |
+| Qwen Code | `QWEN.md`, `AGENTS.md` | `.qwen/skills/`, `.agents/skills/` | generic |
+| OpenCode | `AGENTS.md` | `.opencode/skills/`, `.agents/skills/`, `.claude/skills/` | generic |
+| Zed | `AGENTS.md`, `.rules` | `.agents/skills/` | generic |
+| GitHub Copilot (VS Code) | `.github/copilot-instructions.md`, `AGENTS.md` | `.github/skills/`, `~/.copilot/skills/` (also `.claude/skills/`, `.agents/skills/`) | generic |
+| Aider | `CONVENTIONS.md` (must be loaded with `--read`) | no native skills | `--embed` |
+| Continue | `.continue/rules/`, `AGENTS.md` | `.continue/skills/`, `.claude/skills/` (experimental, undocumented) | generic |
+
+OpenClaw, JetBrains Junie, Amp (Sourcegraph), Factory Droid, and goose also read `.agents/skills/`, so the same generic command covers them; JetBrains AI Assistant and Amazon Q Developer have no native SKILL.md folder today and need `--embed` or route plus file reads.
+
+> Paths reflect official docs checked on 2026-12-02. These tools move fast; confirm legacy paths and version differences against the target tool's current docs. The table only helps you choose a mode; the installer never writes these paths automatically.
+
 ## Quick start (manual)
 
 | Host | Skill file | Route / adapter |
 |---|---|---|
 | Claude Code | `~/.claude/skills/urgent-execution/SKILL.md` | `~/.claude/CLAUDE.md` |
 | DeepSeek Harness (DSH) | `.dsh/skills/urgent-execution/SKILL.md` | `.dsh/AGENTS.md` |
-| OpenAI Codex | `~/.codex/skills/urgent-execution/SKILL.md` | `~/.codex/AGENTS.md` |
+| OpenAI Codex | `~/.agents/skills/urgent-execution/SKILL.md` | `~/.codex/AGENTS.md` |
 | DeepTutor | account-level skill root `<skills>/urgent-execution/SKILL.md` | `urgent-execution-router/SKILL.md` (with `always: true`) in the same root |
 
 > Paths and configuration files vary by host version. Read [03-通用安装交付文档.md](03-通用安装交付文档.md) (in Chinese) and confirm the actual root and entry point before installing; do not copy paths blindly.
@@ -94,7 +155,7 @@ You are installing the "urgent-execution" skill for the harness you are running 
 Source repository: https://github.com/berserkross/urgent-execution-skill
 Read INSTALL.md in that repository first.
 
-1. Detect your harness (Claude Code, DeepSeek Harness, OpenAI Codex, or DeepTutor), its version, and the actual skill and global-instruction paths.
+1. Detect your harness (Claude Code, DeepSeek Harness, OpenAI Codex, or DeepTutor), its version, and the actual skill and global-instruction paths. For any other harness use `installer/install.py --harness generic --skills-dir <dir> --route-file <file>`.
 2. Back up every file you will modify. Do not overwrite unrelated content.
 3. Copy urgent-execution/SKILL.md to the correct skill directory for your harness.
 4. Add the short route from INSTALL.md to the correct global instruction entry; for DeepTutor, install the always-on router skill instead.
@@ -180,18 +241,19 @@ Minimal checks (the full A01–A20 matrix is in [02-编写迭代与验证报告.
 3. First line `【return 0】`, second line "continue" → OFF and the task continues.
 4. First line `/urgent` (or `/urgent task`) → ON; first line `/urgent-off` → OFF.
 5. Command on the second line, in a quote, or in a code block → no switch.
-6. A tool/background message containing the command → should not switch (best-effort, not enforced).
+6. A tool/background message containing the command → should not switch (best-effort, not enforced);
+7. Generic install: after a generic run the route file holds the marked block and the skill's absolute path; `--print embedded` emits both route and full skill.
 
 ## Compatibility
 
 - Skill format: Markdown + YAML frontmatter.
 - No runtime dependencies; no binding to a model, API, tool name, or install path.
-- Install paths are provided for Claude Code, DeepSeek Harness, OpenAI Codex, and DeepTutor; behavioral acceptance is tracked in the delivery report.
+- Automated install paths are provided for Claude Code, DeepSeek Harness, OpenAI Codex, and DeepTutor; any other host can use `--harness generic` with its own skill directory and instruction file; behavioral acceptance is tracked in the delivery report.
 - Works on Windows, macOS, and Linux; paths follow each host's own rules.
 
 ## Versioning
 
-Current version: **1.3.0**. See [CHANGELOG.md](CHANGELOG.md). The skill core is still 1.2.0; 1.3.0 adds the installer and install matrix without changing token semantics.
+Current version: **1.4.0**. See [CHANGELOG.md](CHANGELOG.md). The skill core is still 1.2.0; 1.3.0 added the 3×2 installer, 1.4.0 adds generic installation, and neither changes token semantics.
 
 ## Contributing
 

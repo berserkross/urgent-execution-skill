@@ -4,7 +4,7 @@
 
 > 给 AI Agent 的会话级执行加速技能：一行开启，一行退出；只作用于当前会话。
 
-![version](https://img.shields.io/badge/version-1.3.0-blue)
+![version](https://img.shields.io/badge/version-1.4.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
@@ -26,6 +26,7 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 - **首行协议**：只认第一物理行的精确口令；正文、引用、代码块里的口令不生效。
 - **双口令**：中文口令与 `/urgent` 等效，按输入习惯任选。
 - **通用核心**：一份 `SKILL.md`，可适配 Claude Code、DeepSeek Harness、OpenAI Codex、DeepTutor。
+- **泛用装配**：`--harness generic` 可接入任意技能目录与指令文件，不限于四个内置宿主。
 - **安装可回滚**：技能文件 + 短路由，删除即恢复。
 - **诚实分级**：区分“可靠适配”和“尽力适配”，不虚报严格触发。
 
@@ -71,13 +72,74 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 
 > **为什么没有 `.exe`**：安装器是纯标准库 Python，四个宿主和 CI 都能直接运行；打包 exe 会引入 PyInstaller 供应链、平台绑定和杀软误报，收益不足以抵消成本。需要单文件分发时，`install.py` 本身就是单文件。
 
+## 泛用装配（任何宿主）
+
+技能本体是普通 Markdown，不绑定 Claude Code、DSH、Codex 或 DeepTutor。1.4.0 起安装器提供 `--harness generic`，把「技能文件放哪」和「路由写哪」分开指定，因此任何能加载指令的 Agent 都可以装配：
+
+| 宿主能力 | 命令 | 效果 |
+|---|---|---|
+| 有技能目录 + 全局指令文件 | `--harness generic --skills-dir <目录> --route-file <文件>` | 技能可被发现；路由写入技能绝对路径，ON 时按路径读取 |
+| 有 always-on 技能机制 | 再加 `--router` | 额外写入 `urgent-execution-router/SKILL.md` |
+| 只有指令文件，模型能读文件 | 同上 | 路由里的绝对路径让模型自行读取技能 |
+| 只有系统提示/自定义指令，不能读文件 | `--harness generic --route-file <文件> --embed` | 路由与技能全文内联（约 2.5k tokens 常驻） |
+| 纯 Web 聊天、无法写入文件 | `--print embedded`（或 `skill`、`route`） | 输出文本，手动粘贴 |
+
+```powershell
+# 通用：项目内技能目录 + AGENTS.md 类指令文件
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md
+
+# 支持 always-on 技能的宿主
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md --router
+
+# 只能读一条系统提示、没有文件读取工具
+python installer/install.py --harness generic --route-file RULES.md --embed
+
+# 手动粘贴
+python installer/install.py --harness generic --print embedded
+```
+
+- 路由块仍用 `<!-- urgent-execution:begin/end -->` 标记，重复安装原地替换；`--uninstall --harness generic --route-file <文件> [--skills-dir <目录>]` 只删技能与标记块。
+- `--tokens cn|slash|both` 对 generic 同样有效。
+- 需要 YAML frontmatter 的规则文件（如 Cursor 的 `.mdc`、部分 IDE 的 rules）请先准备文件头，再让安装器追加标记块；或用 `--print embedded` 手动粘贴。
+- **边界不变**：路由仍是尽力适配，依赖宿主把本人原始首行交给模型；技能按需读取依赖宿主提供文件读取工具。宿主若把用户消息改写、或在送模型前拦截 `/` 开头的文本，任何安装方式都无法绕过。
+
+### 常见宿主入口速查
+
+多数主流 coding agent 已原生支持 Agent Skills（目录 + `SKILL.md`），其中不少同时读 `AGENTS.md` 与 `.agents/skills/`。因此下面这一条命令可以同时覆盖多个宿主：
+
+```powershell
+python installer/install.py --harness generic --skills-dir .agents/skills --route-file AGENTS.md
+```
+
+| 宿主 | 路由入口 | 技能发现路径 | 建议 |
+|---|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` | `--harness cc` |
+| DeepSeek Harness | `<DSH_HOME>/AGENTS.md` | `<DSH_HOME>/skills/` | `--harness dsh` |
+| OpenAI Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/`（旧 `~/.codex/skills/` 兼容） | `--harness codex` |
+| DeepTutor | 技能清单（无需路由文件） | 账号技能根 `skills/*/SKILL.md` | `--harness dt` |
+| Cursor | `AGENTS.md` 或 `.cursor/rules/*.mdc` | `.cursor/skills/`、`.agents/skills/`、`.claude/skills/` | generic |
+| Windsurf / Devin Desktop | `AGENTS.md`、`.devin/rules/` | `.agents/skills/`、`.devin/skills/`（旧 `.windsurf/` 兼容） | generic |
+| Cline | `.clinerules/`、`.cline/rules/` | `.cline/skills/`、`.claude/skills/` | generic |
+| Roo Code | `.roo/rules/`、`AGENTS.md` | `.roo/skills/`、`.agents/skills/` | generic |
+| Gemini CLI | `GEMINI.md` | `.gemini/skills/`、`.agents/skills/` | generic |
+| Qwen Code | `QWEN.md`、`AGENTS.md` | `.qwen/skills/`、`.agents/skills/` | generic |
+| OpenCode | `AGENTS.md` | `.opencode/skills/`、`.agents/skills/`、`.claude/skills/` | generic |
+| Zed | `AGENTS.md`、`.rules` | `.agents/skills/` | generic |
+| GitHub Copilot (VS Code) | `.github/copilot-instructions.md`、`AGENTS.md` | `.github/skills/`、`~/.copilot/skills/`（兼容 `.claude/skills/`、`.agents/skills/`） | generic |
+| Aider | `CONVENTIONS.md`（需 `--read` 才加载） | 无原生 skills | `--embed` |
+| Continue | `.continue/rules/`、`AGENTS.md` | `.continue/skills/`、`.claude/skills/`（实验性，文档未公开） | generic |
+
+此外，OpenClaw、JetBrains Junie、Amp（Sourcegraph）、Factory Droid、goose 等也读取 `.agents/skills/`，可用同一条 generic 命令；JetBrains AI Assistant 与 Amazon Q Developer 目前没有原生 SKILL.md 目录，只能用 `--embed` 或路由 + 文件读取。
+
+> 路径取自 2026-12-02 的官方文档；各工具迭代很快，legacy 路径与版本差异请以目标工具当前文档为准。表格只用于选择装法，安装器不会自动写这些路径。
+
 ## 快速开始（手动）
 
 | 宿主 | 技能文件 | 路由 / 适配 |
 |---|---|---|
 | Claude Code | `~/.claude/skills/urgent-execution/SKILL.md` | `~/.claude/CLAUDE.md` |
 | DeepSeek Harness (DSH) | `.dsh/skills/urgent-execution/SKILL.md` | `.dsh/AGENTS.md` |
-| OpenAI Codex | `~/.codex/skills/urgent-execution/SKILL.md` | `~/.codex/AGENTS.md` |
+| OpenAI Codex | `~/.agents/skills/urgent-execution/SKILL.md` | `~/.codex/AGENTS.md` |
 | DeepTutor | 账号级技能根 `<skills>/urgent-execution/SKILL.md` | 同根 `urgent-execution-router/SKILL.md`（`always: true`） |
 
 > 各宿主版本的路径、配置文件和合并方式可能不同。安装前请先读 [03-通用安装交付文档.md](03-通用安装交付文档.md)，按实际版本确认根目录与入口，不要直接照抄路径。
@@ -94,7 +156,7 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 来源仓库：https://github.com/berserkross/urgent-execution-skill
 先阅读仓库中的 INSTALL.zh-CN.md。
 
-1. 识别你的宿主（Claude Code / DeepSeek Harness / OpenAI Codex / DeepTutor）、版本，以及实际的技能目录与全局指令入口。
+1. 识别你的宿主（Claude Code / DeepSeek Harness / OpenAI Codex / DeepTutor）、版本，以及实际的技能目录与全局指令入口；四者之外的宿主用 `installer/install.py --harness generic --skills-dir <目录> --route-file <文件>`。
 2. 备份所有将修改的文件；不要覆盖无关内容。
 3. 把 urgent-execution/SKILL.md 复制到当前宿主正确的技能目录。
 4. 按 INSTALL.zh-CN.md 把短路由写入正确的全局指令入口；DeepTutor 则安装 always: true 的 router 技能。
@@ -180,18 +242,19 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 3. 第一行 `【return 0】`，第二行继续任务 → 退出 ON，任务继续；
 4. 第一行 `/urgent`（或 `/urgent 任务`）→ 进入 ON；第一行 `/urgent-off` → 退出；
 5. 把口令放在第二行、引用或代码块里 → 不切换；
-6. 工具/后台消息里包含口令 → 应不切换（此条只能尽力，不是强制）。
+6. 工具/后台消息里包含口令 → 应不切换（此条只能尽力，不是强制）；
+7. 泛用装配：generic 安装后，路由文件含标记块与技能绝对路径；`--print embedded` 输出含路由与技能全文。
 
 ## 兼容性
 
 - 技能格式：Markdown + YAML frontmatter；
 - 无运行时依赖，不绑定模型、API、工具名称或安装路径；
-- 提供 Claude Code、DeepSeek Harness、OpenAI Codex、DeepTutor 的装载路径；行为验收项见 [02-编写迭代与验证报告.md](02-编写迭代与验证报告.md)；
+- 提供 Claude Code、DeepSeek Harness、OpenAI Codex、DeepTutor 的自动装载路径；其他宿主用 `--harness generic` 接入任意技能目录与指令文件；行为验收项见 [02-编写迭代与验证报告.md](02-编写迭代与验证报告.md)；
 - Windows / macOS / Linux 均可使用，路径按各自宿主规则解析。
 
 ## 版本与变更
 
-当前版本：**1.3.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。技能核心仍为 1.2.0；1.3.0 新增安装器与安装矩阵，不改变口令语义。
+当前版本：**1.4.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。技能核心仍为 1.2.0；1.3.0 加入 3×2 安装器，1.4.0 加入泛用装配（generic），均不改变口令语义。
 
 ## 贡献
 

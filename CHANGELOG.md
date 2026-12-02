@@ -5,6 +5,28 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- 泛用装配：`--harness generic` 配合 `--skills-dir` / `--route-file`，可把技能装到任意宿主——不再局限于 Claude Code、DSH、Codex、DeepTutor。
+- `--router`：为支持 always-on 技能清单的宿主额外写入 `urgent-execution-router`。
+- `--embed`：把路由与技能全文内联到单个指令文件，适用于只能读系统提示、不能读文件的宿主。
+- `--print skill|route|embedded`：只输出渲染结果，便于粘贴到 Web 聊天或自定义指令框。
+- 通用路由会写入技能文件的绝对路径，模型在 ON 时按路径读取全文。
+- `tests/validate.py` 增加 generic 模式检查：带路径路由、内联块、安装与卸载。
+
+### Changed
+
+- Codex 预设技能目录更新为当前官方路径 `~/.agents/skills`；若检测到旧版 `~/.codex/skills/urgent-execution`，安装器会同步刷新旧副本，卸载时一并清理。
+- README（中英）新增“泛用装配”章节：三种装配等级、generic 命令示例，以及各宿主入口速查。
+- INSTALL（中英）与 `03-通用安装交付文档.md` 补充 generic 用法与适配边界。
+
+### Notes
+
+- 泛用装配的“尽力适配”边界不变：路由依赖宿主把本人原始首行传给模型；技能按需读取依赖宿主的文件读取工具。
+- 无文件读取能力、也没有指令文件的宿主只能手动粘贴 `--print embedded` 的输出。
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
