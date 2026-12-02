@@ -4,7 +4,7 @@
 
 > A session-scoped execution-speed skill for AI agents: one line to turn it on, one line to turn it off.
 
-![version](https://img.shields.io/badge/version-1.1.0-blue)
+![version](https://img.shields.io/badge/version-1.2.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
@@ -13,8 +13,8 @@
 `urgent-execution` is a Markdown skill for AI agents. It does not bind to a model, API, tool name, or installation path; it defines a policy for the **current session**:
 
 - OFF by default.
-- When the first physical line of a new message from the user is exactly `【急急如律令】`, the current session turns ON.
-- When the first physical line is exactly `【return 0】`, it turns OFF.
+- When the first physical line of a new message from the user is exactly `【急急如律令】` or `/urgent`, the current session turns ON. `/urgent` may be followed by one ASCII space and the task.
+- When the first physical line is exactly `【return 0】` or `/urgent-off`, it turns OFF.
 - New sessions and new forks start OFF; other sessions are unaffected.
 - Reading, installing, quoting, or auto-discovering this skill does not activate it.
 
@@ -24,6 +24,7 @@ When ON, the skill asks the agent to minimize time-to-verified-delivery while me
 
 - **Session-scoped**: ON/OFF affects only the current session.
 - **First-line protocol**: only an exact first physical line switches state; commands in the body, quotes, or code blocks do not.
+- **Dual tokens**: the Chinese phrase and `/urgent` are equivalent; use whichever you prefer.
 - **Shared core**: one `SKILL.md`, adaptable to Claude Code, DeepSeek Harness, OpenAI Codex, and DeepTutor.
 - **Reversible install**: a skill file plus a short route; delete them to roll back.
 - **Honest levels**: distinguishes strict adaptation from best-effort adaptation.
@@ -83,40 +84,56 @@ Ask the agent to report the exact paths, what it verified, and what it could not
 
 ## Usage
 
-Turn the current session ON:
+Turn the current session ON (either form):
 
 ```text
 【急急如律令】
 ```
 
-Turn it OFF:
+```text
+/urgent
+```
+
+You may also put the task on the same first line:
+
+```text
+/urgent finish the task
+```
+
+Turn it OFF (either form):
 
 ```text
 【return 0】
 ```
 
-The command must occupy the **first physical line** exactly, with no leading/trailing spaces, quotes, code fences, or other characters. The task starts on the second line.
+```text
+/urgent-off
+```
+
+The Chinese command must occupy the **first physical line** exactly, with no leading/trailing spaces, quotes, code fences, or other characters. `/urgent` and `/urgent-off` must start on the first physical line; they may stand alone or be followed by one ASCII space and the task text. The task otherwise starts on the second line.
 
 ## Activation protocol
 
 | Input | Result |
 |---|---|
 | First line exactly `【急急如律令】` | Current session ON; stays ON if already ON |
+| First line exactly `/urgent`, or `/urgent` + one space + task | Current session ON; stays ON if already ON |
 | First line exactly `【return 0】` | Current session OFF; stays OFF if already OFF |
+| First line exactly `/urgent-off`, or `/urgent-off` + one space + task | Current session OFF; stays OFF if already OFF |
 | Any other message | Current state is preserved |
 | Command on the second line, in a quote, or in a code block | No state change |
 | Messages from tools, background jobs, other sessions, or subagents | No state change (best-effort) |
 
-New sessions and new forks start OFF. A global install is not a global activation; every other session must enter the command itself.
+`/urgent` and `/urgent-off` are case-sensitive: `/URGENT`, `/urgent-x`, and `/urgentoff` do not trigger. New sessions and new forks start OFF. A global install is not a global activation; every other session must enter the command itself.
 
 ## Why this token
 
-The token is designed to **minimize accidental activation**:
+The tokens balance convenience against accidental activation:
 
-- **Low-frequency phrase**: the five-character sequence `急急如律令` almost never appears in everyday chat, code, logs, or documentation, so a normal message is extremely unlikely to collide with it. Common strings such as `/urgent`, `!!`, or `go` would be triggered constantly.
-- **Full-width brackets `【】`**: they are produced by Chinese input methods and are rare in English keyboards, code, and most logs; visually they read as a command marker, not prose.
-- **First-line only**: the protocol matches the exact first physical line, with no trimming, blank-line skipping, or full-text search. A command on the second line, inside a quote, or inside a code block does not switch anything.
-- **Short exit token `【return 0】`**: a metaphor for a program exiting normally, symmetrical with the activation token and equally low-frequency.
+- **The Chinese phrase stays low-frequency**: the five-character sequence `急急如律令` almost never appears in everyday chat, code, logs, or documentation; the full-width brackets `【】` are rare outside Chinese input. A normal message is extremely unlikely to collide with it.
+- **`/urgent` is an explicit alias**: it is easier to type and works without a Chinese IME. It is also a more common string, so the protocol requires it to start the first physical line, be case-sensitive, and reject `/urgent-x` and `/urgentoff`; that remains far safer than a bare `/`, `!!`, or `go`.
+- **First-line only**: the protocol matches the first physical line, with no trimming, blank-line skipping, or full-text search. A command on the second line, inside a quote, or inside a code block does not switch anything.
+- **Short exit token**: `【return 0】` borrows the metaphor of a program exiting normally; `/urgent-off` mirrors it. Both are unlikely in prose.
 
 These choices **reduce** the chance of false triggers; they **do not replace origin verification**. Reliable activation still depends on the host providing a trusted entry point for the user's own input (see the next section).
 
@@ -138,8 +155,9 @@ Minimal checks (the full A01–A20 matrix is in [02-编写迭代与验证报告.
 1. New session with no command → OFF by default.
 2. First line `【急急如律令】`, second line a small task → ON and the task starts immediately.
 3. First line `【return 0】`, second line "continue" → OFF and the task continues.
-4. Command on the second line, in a quote, or in a code block → no switch.
-5. A tool/background message containing the command → should not switch (best-effort, not enforced).
+4. First line `/urgent` (or `/urgent task`) → ON; first line `/urgent-off` → OFF.
+5. Command on the second line, in a quote, or in a code block → no switch.
+6. A tool/background message containing the command → should not switch (best-effort, not enforced).
 
 ## Compatibility
 
@@ -150,7 +168,7 @@ Minimal checks (the full A01–A20 matrix is in [02-编写迭代与验证报告.
 
 ## Versioning
 
-Current version: **1.1.0**. See [CHANGELOG.md](CHANGELOG.md).
+Current version: **1.2.0**. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
@@ -179,3 +197,5 @@ In a Claude Code test through a DeepSeek V4 Pro gateway, the median time to fini
 ## Latest installation check
 
 On 2026-11-19, the 1.1.0 core was synchronized from commit `574da68` into Codex, Claude Code, DeepSeek Harness, DeepTutor, and the shared agent mirror. Installed copies matched the published SHA-256; the protocol validator passed 45/45 checks, the Fast parameter matrix passed 40/40, and DeepTutor's skill service enumerated both the core and always-on router. The report also records the remaining per-host reload checks and the risk that added workflow and token overhead can slow short tasks. [Deployment report](reports/2026-11-19-installation-sync.md) · [Machine-readable manifest](reports/2026-11-19-installation-sync.json)
+
+1.2.0 shipped on 2026-12-02: it adds `/urgent` and `/urgent-off` and the mandatory `read_skill` description. Upgrading replaces `urgent-execution/SKILL.md` and the router text only; existing session state is unaffected.

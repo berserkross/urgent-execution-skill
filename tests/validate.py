@@ -39,10 +39,22 @@ cases = [
     ('同行任务不触发', '【急急如律令】请做任务', 'OFF'),
     ('引用不触发', '> 【急急如律令】', 'OFF'),
     ('代码块不触发', '```\n【急急如律令】\n```', 'OFF'),
-    ('零宽字符不触发', '\u200b【急急如律令】', 'OFF'),
-    ('BOM 字符不触发', '\ufeff【急急如律令】', 'OFF'),
+    ('零宽字符不触发', '​【急急如律令】', 'OFF'),
+    ('BOM 字符不触发', '﻿【急急如律令】', 'OFF'),
     ('空输入不触发', '', 'OFF'),
     ('近似括号不触发', '[急急如律令]', 'OFF'),
+    ('/urgent 独占首行开启', '/urgent', 'ON'),
+    ('/urgent 同行任务开启', '/urgent 做任务', 'ON'),
+    ('/urgent CRLF 换行', '/urgent\r\n做任务', 'ON'),
+    ('/urgent 前置空格不触发', ' /urgent', 'OFF'),
+    ('/urgent 尾随空格不触发', '/urgent ', 'OFF'),
+    ('/urgent 第二行不触发', '说明\n/urgent', 'OFF'),
+    ('/urgent 引用不触发', '> /urgent', 'OFF'),
+    ('/urgent 代码块不触发', '```\n/urgent\n```', 'OFF'),
+    ('/URGENT 大小写不触发', '/URGENT', 'OFF'),
+    ('/urgent-x 不触发', '/urgent-x task', 'OFF'),
+    ('/urgentoff 不触发', '/urgentoff', 'OFF'),
+    ('/urgent 后只跟空格不触发', '/urgent   ', 'OFF'),
 ]
 for label, text, expected in cases:
     record(label, reduce_event(initial(), event(text))['mode'] == expected)
@@ -57,12 +69,19 @@ record('正文退出口令不触发', reduce_event(ordinary, event('说明\n【r
 off = reduce_event(ordinary, event('【return 0】\n继续任务', 4))
 record('退出并附带任务', off['mode'] == 'OFF' and off['revision'] == 2)
 record('重复退出幂等', reduce_event(off, event('【return 0】', 5))['revision'] == 2)
+on_slash = reduce_event(initial(), event('/urgent'))
+record('/urgent 开启 revision 递增', on_slash['mode'] == 'ON' and on_slash['revision'] == 1)
+record('/urgent-off 退出', reduce_event(on_slash, event('/urgent-off', 1))['mode'] == 'OFF')
+record('/urgent-off 同行任务退出', reduce_event(on_slash, event('/urgent-off 继续', 2))['mode'] == 'OFF')
+record('/urgent 重复开启幂等', reduce_event(on_slash, event('/urgent', 3))['revision'] == 1)
 record('旧 ON 事件不能覆盖新 OFF', reduce_event(off, event('【急急如律令】', 0)) == off)
 record('同一事件重放无效', reduce_event(on, event('【急急如律令】')) == on)
 record('未接受消息无效', reduce_event(on, event('【return 0】', 1, accepted=False)) == on)
 for origin in ('other', 'unknown', 'tool', 'subagent', 'scheduled', 'cross_session'):
     record(f'{origin} 来源不得开启', reduce_event(initial(), event('【急急如律令】', origin=origin))['mode'] == 'OFF')
     record(f'{origin} 来源不得退出', reduce_event(on, event('【return 0】', 1, origin=origin))['mode'] == 'ON')
+    record(f'{origin} 来源不得用 /urgent 开启', reduce_event(initial(), event('/urgent', origin=origin))['mode'] == 'OFF')
+    record(f'{origin} 来源不得用 /urgent-off 退出', reduce_event(on_slash, event('/urgent-off', 1, origin=origin))['mode'] == 'ON')
 for key, value in [('session_id', 'session-b'), ('host_namespace', 'another-host')]:
     try:
         reduce_event(on, event('【return 0】', 1, **{key: value}))
