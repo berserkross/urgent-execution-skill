@@ -1,0 +1,1730 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>急急如律令 2.0 · 研发总纲</title><style>*{box-sizing:border-box}html{scroll-padding:20px}body{margin:0;background:#f3f6f6;color:#182f3f;font:16px/1.8 system-ui,'Noto Sans CJK SC','Microsoft YaHei',sans-serif}main{max-width:1510px;margin:auto;display:grid;grid-template-columns:250px minmax(0,1fr)}aside{position:sticky;align-self:start;top:0;height:100vh;overflow:auto;background:#10293b;padding:40px 18px;color:#def8f7}aside strong{padding:8px;letter-spacing:2px}nav{margin:27px 0}nav a{display:flex;align-items:center;color:#dce8ec;text-decoration:none;padding:9px 8px;font-size:14px;border-left:3px solid transparent;line-height:1.55}nav b{font:12px monospace;color:#67d7c3;margin-right:12px}nav a:hover,nav a.active{background:#1a4053;border-color:#57d3ba;color:white}aside small{color:#9fb7c6;font-size:12px;padding:10px}article{min-width:0;background:white;padding:54px clamp(23px,4vw,70px)}a{color:#006d6c}h1,h2,h3{line-height:1.4;letter-spacing:-.02em}h1{font-size:clamp(33px,4vw,54px);margin:10px 0 0}.k{font:bold 13px monospace;letter-spacing:2px;color:#007264}.sub{font-size:23px;color:#426076}h2{border-top:2px solid #138776;margin:62px 0 20px;padding:18px 0 0;font-size:26px}h3{margin:34px 0 10px;font-size:20px;color:#125966}blockquote{margin:24px 0;background:#eff9f6;border-left:4px solid #159e88;padding:12px 20px}blockquote p{margin:0}li{margin:.6em 0}pre{background:#10293b;color:#ecfffe;line-height:1.7;padding:24px;overflow:auto;border-radius:8px}.sc{overflow:auto;margin:18px 0 25px}table{border-collapse:collapse;font-size:14px;line-height:1.65;width:100%;min-width:580px}th{background:#16384c;color:white;text-align:left;font-weight:550}td,th{vertical-align:top;padding:11px;border-bottom:1px solid #d9e6e7;overflow-wrap:anywhere}tr:nth-child(even){background:#f3f8f8}td:first-child{font-weight:600;color:#135965}tr:hover{background:#e9f8f4}#s5 table{min-width:880px;table-layout:fixed}#s5 th:first-child{width:16%}#s5 th:nth-child(2){width:15%}#s5 th:nth-child(3){width:24%}#s5 th:nth-child(4){width:26%}#s5 td strong{color:#116659}#s6 .sc:nth-of-type(3) table{min-width:730px}#s6 .sc:nth-of-type(3) td:not(:first-child){color:#008274;text-align:center}.pick{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;background:#edf6f5;font-size:14px}input,select{font:inherit;color:inherit;border:1px solid #9eb6bd;padding:6px 12px;background:white;border-radius:6px}#count{color:#07695d}@media(max-width:960px){main{display:block}aside{height:auto;position:static;padding:18px}nav{display:grid;grid-template-columns:repeat(2,1fr);margin:10px 0}nav a{font-size:13px;padding:7px 0}article{padding:28px 18px}}@media print{aside,.pick{display:none}main{display:block}article{padding:0}body{font-size:10pt;background:white}table,#s5 table,#s6 .sc:nth-of-type(3) table{min-width:0;font-size:8pt}td,th{padding:5px}th,pre{color:#123;background:#eee}pre{white-space:pre-wrap}.sc{overflow:visible}tr{break-inside:avoid}h2,h3{break-after:avoid}#s5 section[hidden]{display:block!important}#s5 tr[hidden]{display:table-row!important}}</style><main><aside><strong>UE 2.0　/　研发总纲</strong><nav><a href="#s1"><b>01</b>决策摘要</a><a href="#s2"><b>02</b>项目定位与范围</a><a href="#s3"><b>03</b>现状与证据</a><a href="#s4"><b>04</b>目标架构</a><a href="#s5"><b>05</b>二级工作分解</a><a href="#s6"><b>06</b>研发周期与阶段门禁</a><a href="#s7"><b>07</b>技术实施手册</a><a href="#s8"><b>08</b>测试与验收</a><a href="#s9"><b>09</b>资源与额度</a><a href="#s10"><b>10</b>风险、备份与恢复</a><a href="#s11"><b>11</b>交付与完成定义</a><a href="#s12"><b>12</b>分批执行与跨对话恢复</a></nav><small>MRP 1.0　·　规划版</small></aside><article><section id="急急如律令-20--master-rd-plan" class="level1">
+<div class="k">URGENT EXECUTION &nbsp; / &nbsp; R&amp;D</div><h1>急急如律令 2.0</h1><div class="sub">Master R&amp;D Plan</div>
+<p><strong>UE2-MRP 1.0　/　规划基线　/　未开工</strong><br />
+项目 berserkross/urgent-execution-skill　·　参考快照 6970da3　·　阶段 P0–P8　·　42 个工作包</p>
+<blockquote>
+<p><strong>执行约束</strong>　本文只定义研发工作。任何阶段都需用户明确点名启动。通过门禁只代表具备后续条件。模型、思考档位、花费与发布时间均未获本文件授权。</p>
+</blockquote>
+<section id="s1" class="level2">
+<h2>1. Executive Summary · 决策摘要</h2>
+<p><strong>先让 DSH + DeepSeek API 在相同模型、相同推理设置下更快完成合格任务，再把同一套方法落实到 Claude Code + DeepSeek API。</strong> 两端分别验收。短任务先消除为读取技能而增加的模型调用，长任务优先减少机械往返、重复输入、串行等待和返工。用户仍用原来的四个口令。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>计划锚点</th>
+<th>建议基线</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>首次可用</td>
+<td>W4 末 DSH Alpha，可独立验收本地激活、首轮与会话隔离</td>
+</tr>
+<tr class="even">
+<td>主线与副线</td>
+<td>W6 末 DSH Beta，W7 末 CC Beta，W8 末双端交接</td>
+</tr>
+<tr class="odd">
+<td>决策点</td>
+<td>W10 末完成冻结构建的 480 个正式任务槽，W11–12 受控试用与签收</td>
+</tr>
+<tr class="even">
+<td>正式交付</td>
+<td>12 个自然周窗口，84 自然日，380 有效人时，含验收与交接，不含外部等待</td>
+</tr>
+<tr class="odd">
+<td>交付后</td>
+<td>单独 P8，1 周 10 人时，累计 13 周 390 人时</td>
+</tr>
+<tr class="even">
+<td>最大不确定性</td>
+<td>两端实际版本、可验证的本人提交、DeepSeek 路由与额度、试用样本、性能收益是否成立</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>如何使用</strong>　决策人先看第 2、6、11 节。执行人以第 5 节工作包为边界，按第 7、8 节实施和判分。调度人使用第 9 节及同包 CSV。新对话从第 12 节恢复。所有阈值中，既定研发目标沿用上轮讨论，新增的样本数、资源、门禁与日程均为计划建议，可在正式实验冻结前经记录调整。</p>
+</section>
+<section id="s2" class="level2">
+<h2>2. Project Scope · 项目定位与范围</h2>
+<p><strong>已锁定</strong></p>
+<ul>
+<li>第一优先级 DSH + DeepSeek API，第二优先级 CC + DeepSeek API。先保证主线有独立价值。任一宿主都不得强制依赖另一个宿主。</li>
+<li>核心指标为用户提交到<strong>首次完整通过验收</strong>的墙钟时间，计入重试、返工、整合与验证。充分投入资源的前提是有望缩短交付，质量、权限和数据边界始终有效。</li>
+<li>保留中文和 Slash 开关、默认 OFF、同会话持续、分叉 OFF、退出继续已授权任务、手选优先、可逆安装和通用 Skill。原生适配、精简策略、可验证性能、逐步引入调度是技术主线。</li>
+<li>保持此前的优化目标，见第 8 节。默认保真，任何变更推理强度、模型、供应商、付费档位的试验均独立列组。GPT、Codex、DT 保留兼容与受控扩展路径。</li>
+</ul>
+<p><strong>本次交付边界</strong></p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>层次</th>
+<th>本轮应交付</th>
+<th>取舍</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lite</td>
+<td>精简 Skill、原有安装器与多口令、通用及 DT 路由回归</td>
+<td>仅有 Markdown 时明确来源、恢复与速度能力限制</td>
+</tr>
+<tr class="even">
+<td>Native</td>
+<td>DSH 插件和 CC Mod，分别有经过验证的版本、原生入口、会话控制、统计、验收、卸载和降级路径</td>
+<td>每端至少一个经验证的交互组合。缺失不能用另一端成绩替代</td>
+</tr>
+<tr class="odd">
+<td>Advanced</td>
+<td>有限任务依赖调度、可审计交接和回退、模型与档位的能力判断与隔离实验设计</td>
+<td>PTC、动态调档、混合模型和自动跨宿主执行以支持度、授权与实测为准，默认关闭未验证项</td>
+</tr>
+<tr class="even">
+<td>兼容与维护</td>
+<td>DT 学习研究入口、Codex 选档和 GPT 路由兼容表、测试与维护清单</td>
+<td>完整 DT 原生插件、GPT 大规模性能优化列后续批次，不挤占前两条线</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>非目标</strong>　不训练模型，不承诺改变服务端解码速度，不默认建代理服务器、数据库或云端分析平台，不重写宿主，不自动变更全局权限，不以跳过校验或缩小交付换时间。双端协同允许仅交换本地证据与任务合同。</p>
+<p><strong>暂用假设</strong>　两条可独立排班的工作流，有同一目标设备或固定可比设备，允许使用隔离测试配置。以每端一个主要版本、一个主要 DeepSeek 路由做正式验收。公开接口只是候选，最终以目标版试验为准。未确认项不影响离线规划与设计。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>待用户确认项</th>
+<th>最迟决策点</th>
+<th>未确认时的处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>实际目标机、OS、两个客户端版本、首选交互入口、直连或已有网关</td>
+<td>P0 结束前登记，P1 在线前落实</td>
+<td>仅按可见版本建矩阵，不把云端当作用户现场</td>
+</tr>
+<tr class="even">
+<td>哪些账号可发请求、可传材料、总额与阶段上限、可用时间、费率来源</td>
+<td>首个在线 WP 前</td>
+<td>离线夹具，无真实消费；只通过安全设置配置凭据</td>
+</tr>
+<tr class="odd">
+<td>评审能否独立并行、是否同意 P3/P4 重叠、正式判据与试用人</td>
+<td>分别在排班、G2、G6 前</td>
+<td>未批 P4 不启动；缺独立评审标待签核；试用未授权不开放</td>
+</tr>
+<tr class="even">
+<td>是否允许切模型、调低推理、付费加速、跨端传递真实内容</td>
+<td>相应增强实验前</td>
+<td>保持用户设置，使用合成数据与模拟交接</td>
+</tr>
+<tr class="odd">
+<td>正式发布渠道、可接受的未达目标、签收与维护责任人</td>
+<td>G7 前</td>
+<td>交付本地候选与差距报告，外发另行授权</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="s3" class="level2">
+<h2>3. Current State &amp; Gap Analysis · 现状与证据</h2>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>证据层</th>
+<th>当前记录</th>
+<th>研发含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>本仓库</td>
+<td>work 快照 6970da3，产品 1.4.0，核心 1.2.0。1.3/1.4 重点在安装分发</td>
+<td>保留安装工作，单独版本化协议和原生适配</td>
+</tr>
+<tr class="even">
+<td>已发布环境</td>
+<td>用户已确认批准发布。当前云端 Linux 可见 Python 3.12.14、Node 24.22.3、Codex CLI，容器 CPU 配额折合 4 核、内存上限 32 GiB</td>
+<td>此为容器限额，非空闲量或用户 PC 配置。PATH 中未找到 dsh、claude、deeptutor，不代表目标机未安装。未证实 API 可用性</td>
+</tr>
+<tr class="odd">
+<td>既往安装检查</td>
+<td>前轮 Python 标准库验证 73/73、40/40、安装卸载与重复安装通过。源码与临时副本存在 CRLF/LF 差别</td>
+<td>73 项检验安装指南的参考函数，40 项检验 Codex 选档组合。补实际入口、字节与规范化文本各自的核验</td>
+</tr>
+<tr class="even">
+<td>历史设备</td>
+<td>报告中 CC 2.1.316 经网关调用 DeepSeek V4 Pro，DSH 0.2.2-rc.5 headless 用 deepseek-flash，DT 1.7.2 用 DeepSeek。曾有 Windows 路径和低空闲内存</td>
+<td>设备、映射、计时原点不同，不能直接排名。历史的启动内存门槛不移植为产品硬限制</td>
+</tr>
+<tr class="odd">
+<td>历史表现</td>
+<td>1.1.0 数据中 CC 首开与已装 OFF 按 task+rep 配对，15/15 更慢，整轮差中位 +1701 ms，最终答复首段差 +1725 ms。持续阅读仅 3/5 合格</td>
+<td>首段含启动、工具及推理，无法把全部差异归于 Skill。先记录调用轨迹，恢复题更新材料并验证读取</td>
+</tr>
+<tr class="even">
+<td>证据缺口</td>
+<td>DSH/DT 分别仅 3/2 个有效计时，加载未证实。CC 请求 fastMode 见 standard。Codex app-server 0.167.2、GPT-6.2 Astra 的历史小样本只有请求档位证据</td>
+<td>不把已请求当成实际服务档，不把旧结果当作 2.0 基线，先重建各自对照</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>可定位材料</strong>　仓库根下的 CHANGELOG.md、urgent-execution/SKILL.md、installer/install.py、adapters/codex_speed.py、tests/validate.py、02-编写迭代与验证报告.md、03-通用安装交付文档.md、reports/2026-11-19-installation-sync.zh-CN.md、benchmarks/2026-11-19/{report.zh-CN.md,trials.csv}。P0 比对启动时的实际提交和漂移。本次未进行新增宿主或付费试验。</p>
+</section>
+<section id="s4" class="level2">
+<h2>4. Target Architecture · 目标架构</h2>
+<pre class="text"><code>用户命令 / 中文首行 + 任务
+         ↓
+DSH Cordis 适配器       CC Mod 适配器        Lite 指令入口
+         └──────┬───────────┘               ↓
+          共享纯策略核心                 能力受限的同语义策略
+     来源判定 → 有序状态 → 策略选择
+         ↓                  ↓
+ 本地会话存储          原宿主执行循环 → 已配置 DeepSeek API / 网关
+                            ↓
+              原生工具 / 既有 MCP / 可选 PTC / 子代理
+                            ↓
+                 证据、验证与结果 → 用户
+                            └→ 本地脱敏事件 → 离线评测与交接</code></pre>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>选型</th>
+<th>解决的问题</th>
+<th>代价与更简单路径</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>共享小型 TypeScript 纯函数，输出宿主可加载的格式</td>
+<td>让两端共用解析、状态转移和决策，平台 I/O 留在适配器</td>
+<td>需校验模块和构建兼容性。若加载方式冲突，共用 JSON 向量和语义，分别包装</td>
+</tr>
+<tr class="even">
+<td>DSH 原生 Cordis，CC 原生 Mod</td>
+<td>直接处理命令与事件，减少一次模型往返</td>
+<td>随版本漂移。DSH 的 CC Mods 桥仅作实验，缺逐步事件时仍用原生实现。旧端回退 Lite</td>
+</tr>
+<tr class="odd">
+<td>Python 3.12 标准库、Git、现有 CI</td>
+<td>复用安装器、回放、校验和结果汇总</td>
+<td>维护跨语言契约。简单处理用 CSV/JSONL，无需框架或数据库</td>
+</tr>
+<tr class="even">
+<td>优先宿主会话存储，否则隔离本地记录</td>
+<td>恢复、幂等、并发隔离</td>
+<td>需要原子操作与代次校验。只有内存时标明重启限制</td>
+</tr>
+<tr class="odd">
+<td>现有工具、受控并行和可选 PTC</td>
+<td>减少模型中转，约束工具结果体积</td>
+<td>生成程序、工具声明会增成本。先比较原生批读。MCP 只复用已经授权服务</td>
+</tr>
+<tr class="even">
+<td>既有供应商连接与回执</td>
+<td>不接管用户密钥，分离服务档与流程收益</td>
+<td>看不到字段则记录未知。无须新增常驻服务，初版用离线报告代替专门仪表盘</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>边界</strong>　宿主决定事实、权限、实际执行和可用模型；共享层只做纯决策。测量层故障不篡改状态或阻塞普通任务，但证据缺失阻断相应性能结论。DT、GPT 的后续扩展消费同一契约，不向核心硬编码模型别名。</p>
+</section>
+<section id="s5" class="level2">
+<h2>5. R&amp;D Roadmap &amp; WBS · 二级工作分解</h2>
+<p>每个 P 是一级阶段，每个数字编号是可单独启动、验收和恢复的二级包。表内是<strong>拟执行工作</strong>。具体输入包括所列依赖包的交付物、该阶段能力表及第 7 节对应工具。验收列与第 8 节通用门禁同时生效。风险处理不能改变必须达标项。</p>
+<p><strong>读表</strong>　T 为工作日，区间含首尾。A 为主研发，B 为并行研发或验证，h 是有效投入。规、研、码、批、测、审、文分别指复杂规划、技术研究、实际编码、批量执行、测试、审查、文档。三个字依次为推理复杂度、工具强度、上下文需求。槽为计划在线任务实例，非 API 请求数。每个包的执行模型和思考档位均待定，CSV 提供空位。</p>
+<div class="pick"><span>筛选工作包</span><select aria-label="选择阶段" id="sel"><option value="*">全部阶段</option><option value="0">P0</option><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option><option value="4">P4</option><option value="5">P5</option><option value="6">P6</option><option value="7">P7</option><option value="8">P8</option></select><input aria-label="筛选工作包" id="q" placeholder="如 PTC、网关、4.3"><span id="count"></span></div><section id="p0-启动审计与技术决策" class="level3">
+<h3>P0　启动审计与技术决策</h3>
+<p><strong>查明起点和可控范围</strong>　W1 · T1–5 · 32 h · G0 审计包。预留 T5 收尾。快照、能力表、假设、在线缺口和判据可定位；争议项有负责人。未通过时缺证据补审，凭据缺口可仅放行 P1 离线。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>0.1</strong> 冻结可复现起点<br>双端</td>
+<td>T1-2 · A · 10h<br>研审 · 中中高<br>0 槽</td>
+<td>依赖 启动授权。以 Git、历史报告、CSV 和安装器核对版本、资源、入口、污染风险，重算配对差</td>
+<td><strong>基线清单与差距表</strong>。原始行数、排除原因、15 个配对可回溯，云端与目标机分栏</td>
+<td>旧报告过时，未知项留空</td>
+</tr>
+<tr class="even">
+<td><strong>0.2</strong> 查清宿主控制边界<br>双端</td>
+<td>T1-3 · B · 9h<br>研规 · 高高中<br>0 槽</td>
+<td>依赖 启动授权。对照第 7 节上游接口及目标版帮助，按交互、headless、恢复、排队记录来源与接受证据</td>
+<td><strong>版本能力表，附证据定位</strong>。每入口区分可用、待证、缺失，含策略注入、回执与降级</td>
+<td>上游变动，固定引用版本</td>
+</tr>
+<tr class="odd">
+<td><strong>0.3</strong> 冻结产品与测量契约<br>双端</td>
+<td>T3-4 · A · 10h<br>规审 · 高中高<br>0 槽</td>
+<td>依赖 0.1，0.2 初稿。据旧协议与差距定义事件、成功条件、对照、隐私字段及有能力才启用的特性</td>
+<td><strong>决策记录、协议与实验草案</strong>。四口令、验收时钟、失败分母和两端非等价点均有示例，按 0.2 终稿复核</td>
+<td>把模型能力当宿主能力，逐项标证据层</td>
+</tr>
+<tr class="even">
+<td><strong>0.4</strong> 确认资源是否够用<br>双端</td>
+<td>T4 · B · 3h<br>规文 · 中低中<br>0 槽</td>
+<td>依赖 0.2。用可用的账户元数据、目标设备和授权范围列出费率、并发、日志去向与待办</td>
+<td><strong>额度表、授权缺口、首批交接</strong>。无密钥值，未知费率或权限明确阻断哪种运行</td>
+<td>误用真实账号，默认离线</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p1-隔离环境与评测基线" class="level3">
+<h3>P1　隔离环境与评测基线</h3>
+<p><strong>让实验可回放、可判错</strong>　W2 · T6–10 · 32 h · G1 环境与基线包。预留 T10 收尾。重建两次，正反例、旧记录回放通过，在线按宿主单列。未通过时离线失败回 1.1–1.3；缺在线可做已授权的离线包，不能关闭该端在线门禁。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>1.1</strong> 建隔离复现实验环境<br>双端</td>
+<td>T6-7 · A · 10h<br>码测 · 中高中<br>0 槽</td>
+<td>依赖 G0。按版本表建临时 profile 和测试目录，保留配置差异与校验和，复跑原 Python 验证</td>
+<td><strong>环境清单、重建及还原步骤</strong>。两个干净目录可重建，旧 73/40 与安装检查逐项有结果，原目录无污染</td>
+<td>目录指向全局时中止写入</td>
+</tr>
+<tr class="even">
+<td><strong>1.2</strong> 构造统一任务与判分器<br>双端</td>
+<td>T6-8 · B · 9h<br>测文 · 高中高<br>0 槽</td>
+<td>依赖 G0。复用历史题并制作 B01–12 小型固定材料、变体、负例、答案和盲评表</td>
+<td><strong>夹具索引与验收脚本或量表</strong>。每类至少一正一反，错误数值、旧答案、不读文件均能判错</td>
+<td>数据泄漏，调优集与盲集分开</td>
+</tr>
+<tr class="odd">
+<td><strong>1.3</strong> 建立测量与回放<br>双端</td>
+<td>T8-9 · A · 10h<br>码测 · 高高中<br>0 槽</td>
+<td>依赖 1.1，1.2 样例。用 Python 标准库采集时钟、退出码、缺失值、成本、配对 ID，回放历史 CSV 与伪事件</td>
+<td><strong>回放器、结果格式、配对报表</strong>。复现 1701 ms，零测试、残留结果、超时与进程成功但任务失败均不能判绿</td>
+<td>计时口径漂移，单调钟与事件边界分列</td>
+</tr>
+<tr class="even">
+<td><strong>1.4</strong> 校准真实入口<br>双端</td>
+<td>T9 · B · 3h<br>批测 · 中高中<br>8 槽</td>
+<td>依赖 1.1，1.2，1.3 格式。先 DSH 后 CC，各用裸/关闭条件跑 B01、B03，记录模型、路由与资源峰值</td>
+<td><strong>8 个槽位的原始记录与离线替身</strong>。每端两题两条件有终态，至少各有可校验真实响应才算在线通过</td>
+<td>无额度仅交离线证据，标在线阻塞</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p2-共享核心与-dsh-native-alpha" class="level3">
+<h3>P2　共享核心与 DSH Native Alpha</h3>
+<p><strong>先交付可用 DSH 控制</strong>　W3–4 · T11–20 · 72 h · G2 DSH Alpha 与 Lite。预留 T20 收尾。状态矩阵、零额外调用、DSH 在线轨迹与回滚通过，首轮差可解释。未通过时修 2.3–2.6；阻断 P3/P4 原生开发，不能用模拟替代。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>2.1</strong> 实现共享控制核心<br>共享</td>
+<td>T11-13 · A · 15h<br>码规 · 高高高<br>0 槽</td>
+<td>依赖 G1 离线。将安装指南状态函数映射为小型 TS 纯核心，Python 参考生成共用向量，定义会话存储端口</td>
+<td><strong>状态模块、契约向量</strong>。旧协议同输入同输出，重放、乱序、拒收、并发、未知来源不误转</td>
+<td>双实现漂移，以共用样例持续比对</td>
+</tr>
+<tr class="even">
+<td><strong>2.2</strong> 精简 Lite 与兼容安装<br>Lite</td>
+<td>T11-14 · B · 12h<br>码文 · 中高中<br>0 槽</td>
+<td>依赖 G1 离线。沿用 Python 安装器，拆出短执行规则，保留三种口令集、generic 和 DT 路由，区分原生安装</td>
+<td><strong>Lite 包、迁移及卸载样例</strong>。重复安装无额外块，手写段保留，全文依赖和实际工具名匹配，双路由有告警</td>
+<td>旧文本裁剪失效，按变体快照验收</td>
+</tr>
+<tr class="odd">
+<td><strong>2.3</strong> 打通 DSH 激活<br>DSH</td>
+<td>T14-16 · A · 15h<br>码研 · 高高高<br>0 槽</td>
+<td>依赖 2.1。在隔离插件注册原生命令，绑定消息 ID，在步骤前附短策略，保留正文附件，接受后提交状态</td>
+<td><strong>Cordis 插件、命令与消息测试</strong>。空开关无模型请求，带任务只投递一次，拒收不落状态，中文入口有实测分级</td>
+<td>命令被 UI 截获，按入口拆测</td>
+</tr>
+<tr class="even">
+<td><strong>2.4</strong> 接入 DSH 可观测性<br>DSH</td>
+<td>T15-17 · B · 9h<br>码测 · 高高中<br>0 槽</td>
+<td>依赖 2.1，2.2。按 1.3 格式关联会话事件、流式 attempt 与工具记录，试装和卸载插件</td>
+<td><strong>观测器、试装说明</strong>。已知序列计数准确，重试不冒充新任务，缺回执为 NA，采样日志无正文</td>
+<td>流丢失，回查已提交终态</td>
+</tr>
+<tr class="odd">
+<td><strong>2.5</strong> 保证 DSH 会话隔离<br>DSH</td>
+<td>T17-19 · A · 15h<br>码审 · 高高高<br>0 槽</td>
+<td>依赖 2.3，2.4 接口。在真实宿主配回放提供方测试并修复恢复、分叉、压缩、在途退出、崩溃及旧写入</td>
+<td><strong>DSH Alpha、状态证据表</strong>。第 8 节控制矩阵可复跑，分叉初始 OFF，退出继续任务，2.4 完整串联</td>
+<td>来源不可证则缩小严格入口</td>
+</tr>
+<tr class="even">
+<td><strong>2.6</strong> 量出首次激活成本<br>DSH</td>
+<td>T18-19 · B · 6h<br>批测 · 中高中<br>24 槽</td>
+<td>依赖 2.3，2.4，G1 在线 DSH。B01、B03 两题，四条件各三对齐重复，另查空开关本地轨迹，锁定候选构建</td>
+<td><strong>分段耗时、工具序列与差异单</strong>。24 槽完整，能区分启动、读技能和正式任务，无额外读技能轮，变更后受影响结果作废</td>
+<td>温缓存干扰，配对随机交错</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p3-dsh-主线优化与调试" class="level3">
+<h3>P3　DSH 主线优化与调试</h3>
+<p><strong>筛选有效主线策略</strong>　W5–6 · T21–30 · 49 h · G3 DSH Beta。预留 T30 收尾。三项消融或明确能力缺口，至少一个任务类成对中位耗时改善且复测方向一致，质量不降。未通过时关闭负收益项，回 3.x；P4 可独立继续，P5 等待。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>3.1</strong> 压缩机械工具往返<br>DSH</td>
+<td>T21-23 · A · 15h<br>研码 · 高高高<br>24 槽</td>
+<td>依赖 G2。在 B03、B04 比原生并行与受限 PTC 批读，各六对，保留路径行号和原件引用</td>
+<td><strong>可关批读策略与消融报告</strong>。权限拒绝与串行屏障保留，证据一致，轮次下降且总时不恶化才推荐</td>
+<td>PTC 缺失或程序开销大，回原生并行</td>
+</tr>
+<tr class="even">
+<td><strong>3.2</strong> 减少重复输入<br>DSH</td>
+<td>T24-26 · A · 15h<br>研码 · 高高高<br>24 槽</td>
+<td>依赖 3.1。固定工具及系统前缀，追加增量，测试日志摘要、缓存命中、文件更新与压缩后重读，B05/B09 各六对</td>
+<td><strong>上下文策略与缓存报告</strong>。新文件版本被读到，签名与工具链完整，缺缓存回执不声称命中</td>
+<td>摘要遗漏，回取完整证据</td>
+</tr>
+<tr class="odd">
+<td><strong>3.3</strong> 压缩交付关键路径<br>DSH</td>
+<td>T27-28 · A · 10h<br>规码 · 高高高<br>0 槽</td>
+<td>依赖 3.2。用现有调度器表达依赖、单写者、资源退避和验证前移，在 B07/B12 回放</td>
+<td><strong>调度规则、回退开关</strong>。同快照验证可用，写入失效后重测，资源压力下可退到串行</td>
+<td>子进程内存挤占，停新增派发</td>
+</tr>
+<tr class="even">
+<td><strong>3.4</strong> 主线调试和收益筛选<br>DSH</td>
+<td>T27-29 · B · 9h<br>批审 · 高高高<br>32 槽</td>
+<td>依赖 3.2，3.3 冻结后执行。预置 B03/07/09/12 对照，冻结后各四对，归因失败，保留或关闭单项策略</td>
+<td><strong>DSH Beta、缺陷与开关表</strong>。32 槽记账，正确性无损，有可重复的受益场景，未达标项回退并注明</td>
+<td>小样本误判，只筛选不宣传</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p4-claude-code-副线适配" class="level3">
+<h3>P4　Claude Code 副线适配</h3>
+<p><strong>验证第二宿主</strong>　W5–7 · T21–35 · 45 h · G4 CC Beta。预留 T35 收尾。G1 在线 CC、原生入口、多工具回环、隔离和网关证据通过。未通过时换受支持版本复验，只有 Lite 时记录部分交付，P5 不放行。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>4.1</strong> 确定 CC 可用接口<br>CC</td>
+<td>T21-23 · B · 9h<br>研测 · 高高中<br>0 槽</td>
+<td>依赖 G2，单独授权 P4。用固定版本 Mod 类型、官方测试入口和临时 profile 探测本地命令、来源、提交、回执与重载</td>
+<td><strong>CC 能力矩阵及降级分支</strong>。交互、SDK、后台、未知分别有证据，版本不支持时可撤</td>
+<td>旧版缺接口，回 Hooks 或 Lite</td>
+</tr>
+<tr class="even">
+<td><strong>4.2</strong> 建立 CC 本地命令<br>CC</td>
+<td>T24-26 · B · 9h<br>码测 · 高高中<br>0 槽</td>
+<td>依赖 4.1，2.1。注册本地开关，适配共享状态，处理命令改写、队列、拒收及插件卸载</td>
+<td><strong>Mod 骨架与离线测试</strong>。空开关零调用，排队与 drop 分开，不能将定时输入当本人</td>
+<td>事件已经改写，禁严格认证声明</td>
+</tr>
+<tr class="odd">
+<td><strong>4.3</strong> 打通 CC 请求生命周期<br>CC</td>
+<td>T31-32 · A · 10h<br>码研 · 高高高<br>0 槽</td>
+<td>依赖 4.2，A 窗口。将 prompt.submit 上下文、turn.step 和工具事件关联到 2.1，校验 fork、重启及恢复</td>
+<td><strong>原生 CC 候选、回放结果</strong>。带任务一次投递，恢复正确，fork 不继承 ON，缺 usage 可用，主模型不变</td>
+<td>状态被历史回卷，按会话与代次校验</td>
+</tr>
+<tr class="even">
+<td><strong>4.4</strong> 验证 DeepSeek 网关<br>CC</td>
+<td>T31-32 · B · 6h<br>批测 · 高高中<br>12 槽</td>
+<td>依赖 4.2，G1 在线 CC。B01/03/10 每类四次隔离验证当前路由多工具回环、流式错误、模型与档位回执</td>
+<td><strong>网关兼容证据表</strong>。工具结果与 ID 对应，区分请求和回执，记录未知映射，故障仅本地注入</td>
+<td>丢工具调用，隔离不兼容版本</td>
+</tr>
+<tr class="odd">
+<td><strong>4.5</strong> 修复副线与验证回退<br>CC</td>
+<td>T33 · A · 5h<br>码审 · 高高高<br>0 槽</td>
+<td>依赖 4.3，4.4。定位错投递、工具缺失或重复注入，重跑控制矩阵并演练禁用和卸载</td>
+<td><strong>CC Beta、支持清单</strong>。可恢复原配置、无重复控制者，拒收与误触发为零</td>
+<td>无可用原生版时阻断 Native 门禁</td>
+</tr>
+<tr class="even">
+<td><strong>4.6</strong> 测量副线首轮与持续表现<br>CC</td>
+<td>T33-34 · B · 6h<br>批审 · 高高中<br>32 槽</td>
+<td>依赖 4.4，4.5 冻结后执行。准备 B01/03/07/09，四条件各两次，改变恢复题输入并核查工具</td>
+<td><strong>副线配对报告、缺陷单</strong>。32 槽可追溯，无额外技能轮，强制重读取到新证据</td>
+<td>别名映射不明，按路由单列</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p5-双宿主协作与调度" class="level3">
+<h3>P5　双宿主协作与调度</h3>
+<p><strong>让两端独立可用并可交接</strong>　W8 · T36–40 · 32 h · G5 双端集成包。预留 T40 收尾。两端独立完成、脱敏交接、拒绝旧结果、单端回退均有证据。未通过时停自动交接，修复最小文件交接；必选失败阻断 P6。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>5.1</strong> 统一任务路由与交接<br>双端</td>
+<td>T36-37 · A · 10h<br>规码 · 高高高<br>0 槽</td>
+<td>依赖 G3，G4。定义任务 ID、依赖、写入者、验收、快照、证据和超时，先做本地文件交接</td>
+<td><strong>通用交接格式、检查器</strong>。两端能独立消费同一任务，错版本、重复结果、旧策略被拒</td>
+<td>路径与权限不同，按本地根重新解析</td>
+</tr>
+<tr class="even">
+<td><strong>5.2</strong> 冻结调度实验<br>双端</td>
+<td>T36-37 · B · 6h<br>规研 · 高低高<br>0 槽</td>
+<td>依赖 G3，G4。按两端能力列出保真与授权自适应对照，审查额度、服务档和数据边界</td>
+<td><strong>策略决策表、禁止项、撤销表</strong>。默认不切档，手选优先，授权缺失时只做模拟</td>
+<td>别名漂移，按实际回执判断</td>
+</tr>
+<tr class="odd">
+<td><strong>5.3</strong> 验证协作与可选路由<br>双端</td>
+<td>T38-39 · A · 10h<br>码测 · 高高高<br>16 槽</td>
+<td>依赖 5.1，5.2。B07/B12 双端独立对照与受控交接，另以回放比较可选角色分工、超时和取消</td>
+<td><strong>集成候选、路由和回退轨迹</strong>。无递归委派，唯一写入者，证据可复核，未授权不跨端，失败可单端完成</td>
+<td>协作更慢则保留手动交接</td>
+</tr>
+<tr class="even">
+<td><strong>5.4</strong> 独立复核协作安全<br>双端</td>
+<td>T38-39 · B · 6h<br>审测 · 高高中<br>0 槽</td>
+<td>依赖 5.1，5.2。错会话、过期快照、重复结果、任务撤回和并发修改注入，抽查 5.3</td>
+<td><strong>交接审计表、失败复现包</strong>。各负例均有阻断证据，子任务不能切换父状态</td>
+<td>竞态偶现，保留顺序和种子</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p6-综合验证与候选冻结" class="level3">
+<h3>P6　综合验证与候选冻结</h3>
+<p><strong>确认发布候选的真实收益</strong>　W9–10 · T41–50 · 72 h · G6 RC 与独立测评。预留 T50 收尾。第 8 节硬门禁、统计与账本复核均通过，有各自的适用范围。未通过时证据不足补样；代码变化重新冻结并复测，不合格不得试用放量。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>6.1</strong> 加固稳定性及配置<br>双端</td>
+<td>T41-43 · A · 15h<br>码测 · 高高高<br>0 槽</td>
+<td>依赖 G5。回放限流、断流、崩溃、锁冲突、资源压力，验证安装升级、并存、备份与还原</td>
+<td><strong>故障矩阵、迁移包</strong>。达到第 8 节稳定性门槛，用户更改保留，失败切回保守路径</td>
+<td>重试风暴，分类限次与暂停</td>
+</tr>
+<tr class="even">
+<td><strong>6.2</strong> 守住兼容产品线<br>DT/GPT</td>
+<td>T41-43 · B · 9h<br>研测 · 高中高<br>8 槽</td>
+<td>依赖 G5。回归 DT 路由、会话恢复参数、研究参数，Codex 选档与 Lite 变体，获准时各四次冒烟</td>
+<td><strong>扩展支持表与后续待办</strong>。旧能力无回归，现场缺失逐项标未验证，不宣称 Native</td>
+<td>账号或 CLI 缺失，改用夹具并限制支持声明</td>
+</tr>
+<tr class="odd">
+<td><strong>6.3</strong> 冻结 RC 和正式协议<br>双端</td>
+<td>T44-45 · A · 10h<br>码规 · 高高高<br>0 槽</td>
+<td>依赖 6.1，6.2。关闭负收益选项，冻结包、配置、盲集哈希、随机序列、预算及判据</td>
+<td><strong>RC 指纹、正式运行清单</strong>。同一清单可重建，盲集之前未用于调优，费用上界获准</td>
+<td>冻结后修补必须换构建号</td>
+</tr>
+<tr class="even">
+<td><strong>6.4</strong> 独立安全与评分审查<br>双端</td>
+<td>T44-45 · B · 6h<br>审测 · 高高高<br>0 槽</td>
+<td>依赖 6.1，6.2。抽查日志、脱敏、拒绝路径、计分器、成本核算和调优集隔离，签核 6.3</td>
+<td><strong>审查结论与阻断清单</strong>。敏感样例无外泄，所有失败与空跑被识别，正式运行前完成签核</td>
+<td>发现污染，换盲题并重封</td>
+</tr>
+<tr class="odd">
+<td><strong>6.5</strong> 运行正式成对实验<br>双端</td>
+<td>T46-49 · A · 20h<br>批测 · 中高高<br>480 槽</td>
+<td>依赖 6.3，6.4。按第 8 节盲测，先 DSH 再 CC，分块存档，失败保留，禁止中途调参</td>
+<td><strong>两端原始表、校验和、汇总</strong>。480 个预定槽状态齐全，未跑项不算通过，必要配对满足证据要求</td>
+<td>额度或吞吐不足，暂停到最近块</td>
+</tr>
+<tr class="even">
+<td><strong>6.6</strong> 盲评与发布判定<br>双端</td>
+<td>T46-49 · B · 12h<br>审规 · 高高高<br>0 槽</td>
+<td>依赖 6.4，6.5 分块输出。流式复算、盲评非确定性任务、核查尾延迟与异常，末块完成后封表</td>
+<td><strong>分层结论、目标差距、发布建议</strong>。分母与总账一致，硬门禁逐项给证据，不能检出的效果标不确定</td>
+<td>结果偏差，核对原件或追加冻结样本</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p7-目标机试运行与正式交付" class="level3">
+<h3>P7　目标机试运行与正式交付</h3>
+<p><strong>现场试用、复核与签收</strong>　W11–12 · T51–60 · 46 h · G7 发行交付包。预留 T60 收尾。试用时间与样本、回滚、无重大缺陷、第 11 节齐备并签收。未通过时回受影响包，必要时重启观察；不得自行发布。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>7.1</strong> 封装已验 RC<br>双端</td>
+<td>T51 · A · 5h<br>码文 · 中高中<br>0 槽</td>
+<td>依赖 G6。依据哈希制作可还原发行候选，验证干净安装和原地升级，保留上一版</td>
+<td><strong>候选包、校验和、试运行说明</strong>。与正式测量构建一致，禁用和恢复演练通过</td>
+<td>构建漂移，回 G6 重验</td>
+</tr>
+<tr class="even">
+<td><strong>7.2</strong> 完成用户与运维手册<br>双端</td>
+<td>T51-53 · B · 9h<br>文审 · 中中高<br>0 槽</td>
+<td>依赖 G6。按支持表更新中英文快速开始、适配限制、隐私、费用、退出与卸载，优先试用页</td>
+<td><strong>用户文档、排障与维护清单</strong>。独立按文档复现安装、激活、退出、还原</td>
+<td>路径不一致，按系统与宿主列示</td>
+</tr>
+<tr class="odd">
+<td><strong>7.3</strong> 受控真实试运行<br>双端</td>
+<td>T52-58 · A · 14h<br>批测 · 高高高<br>20 槽</td>
+<td>依赖 7.1，试用授权。在目标机观察至少七个自然日，先 DSH 再 CC，收集真实任务、问题和成本</td>
+<td><strong>试用日记、20 项任务验收表</strong>。每端十项，覆盖第 8 节场景，重大故障立即回退</td>
+<td>真实样本不足，延长观察</td>
+</tr>
+<tr class="even">
+<td><strong>7.4</strong> 复核试用与回滚<br>双端</td>
+<td>T54-58 · B · 10h<br>审测 · 高高高<br>0 槽</td>
+<td>依赖 7.2，7.3 首批。核对账单、丢任务、误激活、未授权写入、用户体验，独立演练恢复</td>
+<td><strong>复核记录、缺陷分级</strong>。试运行全量对账，恢复可复现，终审覆盖最后一项</td>
+<td>试用后期缺陷，延长并重开对应门禁</td>
+</tr>
+<tr class="odd">
+<td><strong>7.5</strong> 作出交付决定<br>双端</td>
+<td>T59 · A · 5h<br>规文 · 高低高<br>0 槽</td>
+<td>依赖 7.3，7.4。汇总证据、变更、限制、未达研发目标和维护责任，准备签收</td>
+<td><strong>交付候选、验收单</strong>。第 11 节逐项有链接，外部发布单独授权</td>
+<td>重大问题回相应 WP</td>
+</tr>
+<tr class="even">
+<td><strong>7.6</strong> 独立签核与归档<br>双端</td>
+<td>T59 · B · 3h<br>审文 · 高中高<br>0 槽</td>
+<td>依赖 7.4，7.5 清单。比对上游版本、哈希、成本与验收证据，演练从交接包恢复</td>
+<td><strong>归档索引与签核意见</strong>。新会话可定位全部依据，发布结论与证据一致</td>
+<td>丢失关键文件，暂停签收</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="p8-交付后首轮维护" class="level3">
+<h3>P8　交付后首轮维护</h3>
+<p><strong>建立维护节奏</strong>　W13 · T61–65 · 10 h · G8 巡检与维护清单。预留 T65 收尾。可追溯兼容差异与待办，关键事故有处置和回归入口。未通过时冻结有问题的升级，提交维修批次草案，不自动执行。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>WP 与目标</th>
+<th>计划与能力</th>
+<th>前置、输入及实施</th>
+<th>产出与验收</th>
+<th>风险及处置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>8.1</strong> 交付后首轮巡检<br>双端</td>
+<td>T61-63 · A · 6h<br>研测 · 中高中<br>8 槽</td>
+<td>依赖 G7，单独授权 P8。固定已验组合，对上游变更与现场问题做差异检查，两端各四次可选冒烟</td>
+<td><strong>兼容差异、回归记录</strong>。新版与在用版分列，风险可复现且有回退路径</td>
+<td>自动更新漂移，先隔离</td>
+</tr>
+<tr class="even">
+<td><strong>8.2</strong> 确定后续迭代顺序<br>双端</td>
+<td>T64 · B · 4h<br>规文 · 中低中<br>0 槽</td>
+<td>依赖 8.1。按严重度、耗时贡献、证据与投入排列修复和下一轮实验，更新维护节奏</td>
+<td><strong>维护基线、下一批草案</strong>。每项有归属、验证方法与停止条件，不自动升级</td>
+<td>样本少，保留假设</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+</section>
+<section id="s6" class="level2">
+<h2>6. Development Lifecycle &amp; Schedule · 研发周期与阶段门禁</h2>
+<p><strong>计时假设</strong>　从获准启动的周一计 W1。每周五个工作日，T1–5 为 W1，T6–10 为 W2，依此类推。周五作门禁决定，周末仅计自然时间，不要求研发。T60 对应自然日 82，最后周末计入 84 日窗口。若非周一开始或遇节假日，按实际工作日平移。单独等待用户指令、外部封禁和长时间停服按实际增加关键路径日历时间，不产生虚构工时。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>情景</th>
+<th>启动到正式交付</th>
+<th style="text-align: right;">有效人时</th>
+<th>含 P8 的窗口与人时</th>
+<th>估算依据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>乐观</td>
+<td>10 周 / 70 日</td>
+<td style="text-align: right;">320</td>
+<td>11 周 / 77 日 / 330 h</td>
+<td>两端一次接通，已具备复用夹具，P2 与 P6 各缩一周；保留正式样本与试用观察期</td>
+</tr>
+<tr class="even">
+<td><strong>基准</strong></td>
+<td><strong>12 周 / 84 日</strong></td>
+<td style="text-align: right;"><strong>380</strong></td>
+<td><strong>13 周 / 91 日 / 390 h</strong></td>
+<td>按第 5 节求和，两个可独立工作时段，含常规返工及交接</td>
+</tr>
+<tr class="odd">
+<td>保守</td>
+<td>16 周 / 112 日</td>
+<td style="text-align: right;">500</td>
+<td>17 周 / 119 日 / 510 h</td>
+<td>版本适配 +40 h、测量补跑 +32 h、联调及试用修复 +48 h，预留共四周</td>
+</tr>
+</tbody>
+</table></div>
+<p>推荐先用基准版。三档为工程估算，不代表已测吞吐或概率分位。若只有一个执行者每天可投入 5 h，380 h 至少需 76 个工作日，约 16 周起，另排独立复核与等待。模型运行、人工审核和工具等待若重叠不重复计为人时。无可用目标入口或长期未获授权时，保守档也不是截止承诺。</p>
+<p><strong>分阶段日程</strong>　各阶段的包范围与第 5 节同号。末日为计划收尾日，用于短修、重验和门禁。写交接与复核的人时已分摊至各包，不另加一整天工作量。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>WP</th>
+<th>周 / 工作日</th>
+<th>A + B = h</th>
+<th>可重叠与约束</th>
+<th>缓冲</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0 启动审计与技术决策</td>
+<td>0.1–0.4</td>
+<td>W1 / T1–5</td>
+<td>20 + 12 = 32</td>
+<td>1、2 并行审计，3 用初稿、4 独立核额</td>
+<td>T5 1 天</td>
+</tr>
+<tr class="even">
+<td>P1 隔离环境与评测基线</td>
+<td>1.1–1.4</td>
+<td>W2 / T6–10</td>
+<td>20 + 12 = 32</td>
+<td>环境与夹具并行，格式先交 1.4</td>
+<td>T10 1 天</td>
+</tr>
+<tr class="odd">
+<td>P2 共享核心与 DSH Native Alpha</td>
+<td>2.1–2.6</td>
+<td>W3–4 / T11–20</td>
+<td>45 + 27 = 72</td>
+<td>核心与 Lite 并行，事件格式先冻结</td>
+<td>T20 1 天</td>
+</tr>
+<tr class="even">
+<td>P3 DSH 主线优化与调试</td>
+<td>3.1–3.4</td>
+<td>W5–6 / T21–30</td>
+<td>40 + 9 = 49</td>
+<td>A 主攻，B 在 T27–29 复核，先备题后运行</td>
+<td>T30 1 天</td>
+</tr>
+<tr class="odd">
+<td>P4 Claude Code 副线适配</td>
+<td>4.1–4.6</td>
+<td>W5–7 / T21–35</td>
+<td>15 + 30 = 45</td>
+<td>B 在 T21–26 预研；T27–30 停放；T31 恢复双线</td>
+<td>T35 1 天</td>
+</tr>
+<tr class="even">
+<td>P5 双宿主协作与调度</td>
+<td>5.1–5.4</td>
+<td>W8 / T36–40</td>
+<td>20 + 12 = 32</td>
+<td>交接与策略并行，后半独立注错</td>
+<td>T40 1 天</td>
+</tr>
+<tr class="odd">
+<td>P6 综合验证与候选冻结</td>
+<td>6.1–6.6</td>
+<td>W9–10 / T41–50</td>
+<td>45 + 27 = 72</td>
+<td>加固与扩展并行，签核后才跑，分块盲评</td>
+<td>T50 1 天</td>
+</tr>
+<tr class="even">
+<td>P7 目标机试运行与正式交付</td>
+<td>7.1–7.6</td>
+<td>W11–12 / T51–60</td>
+<td>24 + 22 = 46</td>
+<td>手册与试运行重叠，观察结束再签核</td>
+<td>T60 1 天</td>
+</tr>
+<tr class="odd">
+<td>P8 交付后首轮维护</td>
+<td>8.1–8.2</td>
+<td>W13 / T61–65</td>
+<td>6 + 4 = 10</td>
+<td>巡检后整理维护基线</td>
+<td>T65 1 天</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>周视图</strong>　■ 工作窗口，△ 需另行批准的并行窗口，空白表示该阶段不占用。P4 周中空档以日程表为准。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>W1</th>
+<th>W2</th>
+<th>W3</th>
+<th>W4</th>
+<th>W5</th>
+<th>W6</th>
+<th>W7</th>
+<th>W8</th>
+<th>W9</th>
+<th>W10</th>
+<th>W11</th>
+<th>W12</th>
+<th>W13</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0</td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>P1</td>
+<td></td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>P2</td>
+<td></td>
+<td></td>
+<td>■</td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>P3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>■</td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>P4</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>△</td>
+<td>△</td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>P5</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>P6</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>■</td>
+<td>■</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>P7</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>■</td>
+<td>■</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>P8</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>■</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关键路径和资源冲突</strong></p>
+<ol type="1">
+<li>G0 → G1 → 2.1 → 2.3 → 2.5/2.6 → G2 是两端共同前置。优先取得目标版和 API 预算，P1 可先交离线结果。同一阶段的初稿依赖只允许准备和开发，验收要按终稿重核。</li>
+<li>G2 后为双分支。技术依赖上 G4 比 G3 晚一周，P5 等两者。资源依赖上 A 在 T21–28 先保障 DSH，T31 进入 CC，所以 DSH 的延误会占用 CC 时段。T30 是主线缓冲，T31–35 并非任意可用的主线浮时。P4 未获单独批准则停放。若 G3 后才授权 P4，维持原工作量时可先排 B 六天，再并行四天和一天收尾，相对 T35 至少多六个工作日。</li>
+<li>G3 与 G4 → G5 → 6.1/6.2 → 6.3/6.4 → 6.5/6.6 → G6 → 7.1 → 7.3/7.4 → G7。T52 到 T58 覆盖九个自然日期，要求实际观察至少连续 168 小时。不可用集中跑分折抵。</li>
+<li>每日 A 预排最多 5 h、B 最多 3 h，若可用 A 6 h、B 4 h，余量用于小修、审阅、交接和非预期等待，不作为已投入工时。单包可跨非连续时段。B 在 8.2 预排 4 h。同一人不得自签高风险变更，A/B 对换或指定另一位复核者。</li>
+<li>每个门禁前重算剩余工时、剩余完整配对、可用配额与预计日历完成日。优先用本阶段缓冲，再停可选实验。超过缓冲或打破冻结时记录偏差、影响门禁和恢复条件，提交调整方案。不得自动挪用下一阶段预算或降低门槛。</li>
+</ol>
+<p><strong>门禁判定表</strong>　每个 G 包含第 5 节同号全部 WP，附第 12 节交接包。通过后仍须停下。只允许已获明确授权且依赖满足的并行工作继续。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>门禁及交件</th>
+<th>通过依据</th>
+<th>不通过的处置</th>
+<th>通过后可申请</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>G0 审计包</td>
+<td>快照、能力表、假设、在线缺口和判据可定位；争议项有负责人</td>
+<td>缺证据补审，凭据缺口可仅放行 P1 离线</td>
+<td>P1</td>
+</tr>
+<tr class="even">
+<td>G1 环境与基线包</td>
+<td>重建两次，正反例、旧记录回放通过，在线按宿主单列</td>
+<td>离线失败回 1.1–1.3；缺在线可做已授权的离线包，不能关闭该端在线门禁</td>
+<td>P2</td>
+</tr>
+<tr class="odd">
+<td>G2 DSH Alpha 与 Lite</td>
+<td>状态矩阵、零额外调用、DSH 在线轨迹与回滚通过，首轮差可解释</td>
+<td>修 2.3–2.6；阻断 P3/P4 原生开发，不能用模拟替代</td>
+<td>P3，另可申请 P4</td>
+</tr>
+<tr class="even">
+<td>G3 DSH Beta</td>
+<td>三项消融或明确能力缺口，至少一个任务类成对中位耗时改善且复测方向一致，质量不降</td>
+<td>关闭负收益项，回 3.x；P4 可独立继续，P5 等待</td>
+<td>待 G4 后 P5</td>
+</tr>
+<tr class="odd">
+<td>G4 CC Beta</td>
+<td>G1 在线 CC、原生入口、多工具回环、隔离和网关证据通过</td>
+<td>换受支持版本复验，只有 Lite 时记录部分交付，P5 不放行</td>
+<td>待 G3 后 P5</td>
+</tr>
+<tr class="even">
+<td>G5 双端集成包</td>
+<td>两端独立完成、脱敏交接、拒绝旧结果、单端回退均有证据</td>
+<td>停自动交接，修复最小文件交接；必选失败阻断 P6</td>
+<td>P6</td>
+</tr>
+<tr class="odd">
+<td>G6 RC 与独立测评</td>
+<td>第 8 节硬门禁、统计与账本复核均通过，有各自的适用范围</td>
+<td>证据不足补样；代码变化重新冻结并复测，不合格不得试用放量</td>
+<td>P7 受控试用</td>
+</tr>
+<tr class="even">
+<td>G7 发行交付包</td>
+<td>试用时间与样本、回滚、无重大缺陷、第 11 节齐备并签收</td>
+<td>回受影响包，必要时重启观察；不得自行发布</td>
+<td>P8；外部发布另批</td>
+</tr>
+<tr class="odd">
+<td>G8 巡检与维护清单</td>
+<td>可追溯兼容差异与待办，关键事故有处置和回归入口</td>
+<td>冻结有问题的升级，提交维修批次草案，不自动执行</td>
+<td>下轮维护批次</td>
+</tr>
+</tbody>
+</table></div>
+<p>门禁状态为 PASS、PARTIAL、BLOCKED、FAIL。PARTIAL 仅放行表内明确允许且不依赖缺口的工作。对接口不可用、配额中断、权限不明分别按第 10 节处理。发生安全事件直接停止受影响执行。</p>
+</section>
+<section id="s7" class="level2">
+<h2>7. Implementation Plan · 技术实施手册</h2>
+<p>以下是后续工作约定，文件位置、内部字段与阈值均为设计建议。接口名称引用上游公开材料，需在 P0 锁定实际版本。没有现场证据的能力不得写为已支持。</p>
+<section id="71-环境版本与项目布局" class="level3">
+<h3>7.1　环境、版本与项目布局</h3>
+<ol type="1">
+<li><strong>只读盘点</strong>。在现有 checkout 记录 HEAD、分支、已有修改与配置来源，检查 Python、Node、宿主帮助和版本、实际可用内存、CLI 位置、OS、WSL 与原生 home 边界。识别直连、已有网关和兼容协议，记录路由别名及非敏感能力，不输出配置全文。无需新增 worktree。</li>
+<li><strong>隔离准备</strong>。在正式执行授权后，按目标版本官方安装方式使用已有安装或独立测试前缀，固定宿主、插件、Node 与构建工具版本。验证包来源、锁文件和校验值。先按实际插件模板确定是否需要编译、模块格式与依赖管理器，再选择宿主支持的最小工具链。禁止为试验自动升级用户主环境。</li>
+<li><strong>配置探测</strong>。DSH 核实 DSH_HOME、已有 AGENTS.md 与 skills、实际插件组装 profile；CC 核实生效范围的 CLAUDE.md、skills、插件目录和 settings 合并；DT 识别账号技能根与 workspace；Codex 识别 .agents/skills 和旧副本。区分宿主设置、插件设置、API 认证与测试夹具。原生插件不可当作普通 Skill 复制。测试目录若无法真正隔离，停止写入。</li>
+<li><strong>建议目录</strong>。原 urgent-execution/、installer/、adapters/、tests/、benchmarks/ 继续使用。新逻辑可放在 native/core、native/dsh、native/cc，共用输入向量放 tests/fixtures。评测结果按 run ID 单独保存。只有非敏感小型样例、汇总和文档进入版本控制。</li>
+<li><strong>验证顺序</strong>。先从仓库根用 python tests/validate.py 留旧版基线，再用临时根执行原安装器 generic 的预览、实际安装、重复安装与卸载。新插件先运行宿主支持的离线测试和回放，再以隔离配置做真实命令与短任务。在线前明确允许的路由和消费。所有新命令、参数及退出码由负责 WP 在验收包记录，不把拟议命令描述为当前已有。</li>
+</ol>
+</section>
+<section id="72-共享控制任务路由与数据合同" class="level3">
+<h3>7.2　共享控制、任务路由与数据合同</h3>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>对象</th>
+<th>最少必要字段</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>控制事件</td>
+<td>host、profile、session、event_id、order、origin、accepted、命令类型</td>
+<td>原文本只在入口短暂解析，序号来自可验证的本会话顺序。缺来源或接受证据不得推断为严格事件</td>
+</tr>
+<tr class="even">
+<td>会话投影</td>
+<td>schema、session_key、generation、revision、mode、last_order、last_control_event</td>
+<td>仅状态变化增加 revision，重复开启不重置任务。fork 新键 OFF，同一会话恢复最新已提交版本</td>
+</tr>
+<tr class="odd">
+<td>能力记录</td>
+<td>宿主版本、入口、工具、请求能力、回执字段、支持级别、证据日期</td>
+<td>已验证、已请求、未验证、不支持分别记录。接口存在与当前路由可用分开</td>
+</tr>
+<tr class="even">
+<td>任务及结果</td>
+<td>task_id、parent_id、输入快照、依赖、唯一写者、允许范围、判据、状态、证据引用、过期条件</td>
+<td>结果不可写父开关，过期或跨目录引用需重新核验</td>
+</tr>
+<tr class="odd">
+<td>运行事件</td>
+<td>run/pair/attempt、构建 ID、阶段、相对时间、工具类别、用量、结果、错误类型</td>
+<td>本地脱敏；不保存密钥、正文、私密推理、绝对个人路径或非必要工具参数</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>开关事务</strong>　先判断来源并解析首行，仅规范换行，中文独占首行，Slash 可独占或接半角空格与非空任务，保留后续正文和附件。按原测试与指南裁定边界。提出状态候选 → 在宿主允许的时点为该任务附短策略 → 确认实际接受后按序提交 → 失败或拒收丢弃候选。按会话串行读改写或做条件更新；单纯文件替换不能保证并发安全。先处理 /urgent-off，旧 ON 重放不能盖过它。未知状态按常规策略继续授权工作，显式报告限制。已委派任务只获得当前策略快照与版本，下一安全检查点同步退出。<strong>退出不取消任务。</strong></p>
+<p><strong>最小工作流选择</strong>　使用已有任务信息、工具事件和明确用户约束，禁止为分类固定增加一次模型调用。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>条件</th>
+<th>默认做法</th>
+<th>调整信号</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>单步答复或已知操作</td>
+<td>直接完成，无额外技能读取、无派生代理</td>
+<td>出现外部依赖再展开</td>
+</tr>
+<tr class="even">
+<td>多个独立只读输入</td>
+<td>原生并行，已证明合算才合并为 PTC</td>
+<td>串行屏障、权限、内存或限流压低并发</td>
+</tr>
+<tr class="odd">
+<td>多文件协作</td>
+<td>最小依赖图、唯一写者；先并行检索与测试准备</td>
+<td>同文件写冲突转串行，检查版本后整合</td>
+</tr>
+<tr class="even">
+<td>复杂推理或高风险决策</td>
+<td>保留用户主模型与强度，明确验收和复核者</td>
+<td>不因时间压力降低核验</td>
+</tr>
+<tr class="odd">
+<td>失败或恢复</td>
+<td>区分可重试与不可重试，按最近可信证据续做</td>
+<td>相同原因重复出现先改诊断；有副作用的动作先查真实状态</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="73-dsh--deepseek-api-主线" class="level3">
+<h3>7.3　DSH + DeepSeek API 主线</h3>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>步骤</th>
+<th>实施决策</th>
+<th>现场验证与回退</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D1 原生命令</td>
+<td>在具备命令面的 CLI/Web 通过 ctx.commands.register 注册 urgent 与 urgent-off，保留 rawInput 分隔符。空命令本地返回，带任务显式提交一次正文及附件</td>
+<td>检查帮助、冲突、未知 slash、中文首行、粘贴、前导空格。headless/ACP 不假定同一命令面，使用获信任提交端或标有限支持</td>
+</tr>
+<tr class="even">
+<td>D2 提交与状态</td>
+<td>用消息 ID 区分真实输入与注入消息。agent/pre-step 只为适用步骤附短上下文，不能把候选进入当作提交。核对 session 中实际用户消息或已接纳命令的证据</td>
+<td>测取消、拒绝、合批、队列、重放与重试。无法分离同批来源时不从拼接文本切换。恢复读取状态，不重放旧控制文本</td>
+</tr>
+<tr class="odd">
+<td>D3 测量</td>
+<td>session/event 记录已提交结果，agent/assistant-stream 观察每次尝试的流起止。关联模型步骤、工具批次与错误，使用供应商可用的缓存计数</td>
+<td>中断与重试分开。流首事件、首可见文字和最终答复首段分别命名。无可靠用量标未知</td>
+</tr>
+<tr class="even">
+<td>D4 原生批处理</td>
+<td>先测宿主已有并行池。PTC 可用时给限定作用域的批读程序绑定既有只读工具，执行搜索、筛选、并行读取、返回引用</td>
+<td>各顶层 run_code 互斥，内部只并行安全调用，保留审批与日志。不得把提高并发上限当作默认方案。工具未装就保留原生路径</td>
+</tr>
+<tr class="odd">
+<td>D5 缓存与上下文</td>
+<td>固定可复用前缀和工具顺序，按实际模型声明使用历史内系统更新或增量工具；不改动适配器要求的推理回传与签名</td>
+<td>比对输入量、缓存读、耗时与准确性。不支持增量时保持稳定短策略。大日志仅给错误摘要和可取回原件，内容变化时重新读取</td>
+</tr>
+<tr class="even">
+<td>D6 调度</td>
+<td>独立工作优先同进程 spawn；需要已完成历史才评估 fork，显式提供当前任务，防止继承旧 ON。预跑基线、定位测试，最终验证绑定修改后快照</td>
+<td>只有节省的等待大于派生、传输及合并成本才启用。任务预算共享，禁止子代递归扩张。降级到单代理可完成</td>
+</tr>
+<tr class="odd">
+<td>D7 模型边界</td>
+<td>读取已解析的模型与能力。选择在步骤准备前已锁定，弃用的 agent/request 不作为改档方案。agent.model.select 可能持续影响后续步骤</td>
+<td>默认只观察。若无法保证隔离并尊重后续人工变更，禁用自动切换。off/low/high/max 为候选能力，不等价 Fast</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="74-claude-code--deepseek-api-副线" class="level3">
+<h3>7.4　Claude Code + DeepSeek API 副线</h3>
+<ol type="1">
+<li><strong>加载与冲突</strong>。在匹配版本的独立插件目录验证 Mod 注册、加载、禁用、卸载和原生测试。优先检查 command.register 的命令名、命名空间、运行中立即处理的支持程度。若宿主已占用该命令，报告真实可用入口，保留中文兼容，不吞掉用户正文。</li>
+<li><strong>可信来源</strong>。按 prompt.submit 的 origin、isMeta、command、turnId 和队列状态区分本人、SDK、定时、peer、插件和后台通知。composer 也可能包含点击，Slash 可能已经过重写。仅凭标签无法证明原始首行。不能证明时标该入口尽力适配，不授予额外控制。</li>
+<li><strong>最短路径</strong>。空开关走本地命令。带任务必须验证命令和 prompt.submit 是否会重复触发。需要上下文时在 next 前追加最短策略，保留其他插件内容，只按接受结果确认写入；drop 不提交。队列接纳与实际执行分别记时。会话持久化应校验 fork 和 rewind 后的身份，防旧历史覆盖。</li>
+<li><strong>真实网关</strong>。保留现有 Anthropic 兼容入口和账号。用 turn.step 关联请求模型、推理设置、agentId 与返回工具序列，核对网关可见用量、服务档和实际别名。分别测试无工具、单工具、多工具、异常重试和恢复。缺失字段为 NA。回执 standard 只支持标准档结论。</li>
+<li><strong>回退</strong>。若 Mod 不兼容，检查传统 UserPromptSubmit 等可用字段和真实接受时点，仅做证据充分的动作。最后退回 CLAUDE.md 与 Lite。选择一个有效状态写者，保留其他插件。原生门禁不得由降级路径替代。</li>
+</ol>
+</section>
+<section id="75-双宿主模型和工作流" class="level3">
+<h3>7.5　双宿主、模型和工作流</h3>
+<p><strong>协同方式</strong>　默认各自独立执行，共享同一套任务定义、验收器和报告格式。授权交接时可由 DSH 主执行、CC 独立审查，或在 CC 本地发起任务。只传最小材料与证据，不共享实时会话开关和凭据，不默认再调一个模型。</p>
+<p>建议交接示例为“DSH 修改模块并产生快照 S2，CC 只读审查 S2，返回失败测试及证据，DSH 验证版本未变后修复并验 S3”。若 CC 超时，由主端收回未执行的审查工作。禁止无证据重复写入、双端相互无限委派。自动交接不可用时使用本地清单。</p>
+<p><strong>可选增强</strong>　先测相同主模型和强度。获准后才比较检索与整理交给轻量角色、主模型处理设计和验收，或允许阶段性调档。DeepSeek 官方 CC 示例的别名映射只作候选，实际路由须核查。GPT 在能控制请求的客户端复用 Codex 选档函数，分别验证请求与实际服务档。未授权切换时只走原设置。DT 分别核实 chat、deep_solve、deep_research 的 mode/depth 和恢复 session 传递，用合成资料核查引用。MCP 服务按权限复用，不用 MCP 代替提交前的身份判断。</p>
+<p><strong>查证入口</strong>　P0 需记录实际解析到的版本或提交、适用入口与差异。以下为前轮调研参考，不表示当前目标机已具有这些接口。</p>
+<ul>
+<li>DSH 固定参考版 0.3.0-rc.2 的 <a href="https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/interaction/commands/README.md">命令面</a>、<a href="https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/agent/README.md">Agent</a>、<a href="https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/agent-loop/README.md">Loop</a>、<a href="https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/llm/llm-deepseek/README.md">DeepSeek 适配器</a>、<a href="https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/tool-registry-ptc/README.md">PTC</a> 与 <a href="https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/subsystems/claude-code-mods.md">Mods 兼容差异</a>。</li>
+<li><a href="https://github.com/anthropics/claude-code/tree/main/mods">CC Mods</a>、<a href="https://github.com/anthropics/claude-code/blob/cc4456619c7e1019f5005a626481190c1b72a85d/mods/types/claude-code.d.ts">固定参考类型</a>、<a href="https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/claude_code.zh-CN.md">DeepSeek 官方 CC 接入示例</a>、<a href="https://github.com/HKUDS/DeepTutor/blob/main/SKILL.md">DT CLI</a>、<a href="https://github.com/openai/openai-python/blob/main/src/openai/types/responses/response.py">OpenAI Responses SDK</a>。</li>
+</ul>
+</section>
+</section>
+<section id="s8" class="level2">
+<h2>8. Testing &amp; Acceptance · 测试与验收</h2>
+<section id="81-测试层次和执行证据" class="level3">
+<h3>8.1　测试层次和执行证据</h3>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>层级</th>
+<th>何时运行</th>
+<th>必做检查与通过依据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>环境与基础</td>
+<td>P1、升级前后</td>
+<td>依赖、版本、隔离目录、配置解析、权限、时钟、最小请求。两个干净根重建成功，真实请求与回放分列</td>
+</tr>
+<tr class="even">
+<td>单组件</td>
+<td>P1–P5 每次变更</td>
+<td>解析、状态机、配额守卫、日志脱敏、快照、分级回退。参考规则和新增确定性测试全部通过，不得静默跳过</td>
+</tr>
+<tr class="odd">
+<td>集成</td>
+<td>P2、P4、P5</td>
+<td>真实宿主加载、提交、注入、工具回环、关闭、卸载、联合交接。按入口给事件链与实际结果</td>
+</tr>
+<tr class="even">
+<td>端到端</td>
+<td>P2–P6</td>
+<td>统一任务集，启动、请求、工具、交付与外部判分均纳入记录。日志用本次 ID，退出 0 仍要验产物</td>
+</tr>
+<tr class="odd">
+<td>故障和稳定性</td>
+<td>P6</td>
+<td>每端至少 100 次离线开关与恢复循环、10 对并发会话、2 h 隔离宿主回放浸泡；每类故障至少三次可控注入。无跨会话、死锁、丢失已确认状态、孤儿任务或无限重试</td>
+</tr>
+<tr class="even">
+<td>现场试用</td>
+<td>P7</td>
+<td>至少 168 h 观察，每端十项，覆盖编码、审查、学习/研究、文档、长上下文或协作五类。每端至少 9/10 在预算内完整验收，失败全部归因，无重大未结缺陷</td>
+</tr>
+<tr class="odd">
+<td>回归</td>
+<td>P6–P8 及每次升级</td>
+<td>原 Python 验证、新增跨语言向量、宿主生命周期、安装/卸载、历史失败复现。先离线后小样本再扩大，破坏兼容则停止推广</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>控制矩阵</strong>　继承仓库 A01–A20 的适用项，补齐中文及 Slash 的开启、退出与同行任务，CRLF、空白、大小写、近似词、正文引用、工具输出、定时与自动输入，拒收与取消、排队中退出、重复事件、乱序、双会话、fork、resume、压缩、重启、并发写、后台子任务与用户改档。每宿主每个宣称严格支持的入口都要覆盖。所有确定性用例必须通过，若无法观察来源则该入口不列严格支持。</p>
+</section>
+<section id="82-统一工作负载" class="level3">
+<h3>8.2　统一工作负载</h3>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>任务及材料</th>
+<th>有效验收条件</th>
+<th>关注项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B01</td>
+<td>短答与定格式转换</td>
+<td>随机数值正确、格式精确、无需工具</td>
+<td>首轮额外调用</td>
+</tr>
+<tr class="even">
+<td>B02</td>
+<td>固定长度序列或长文本</td>
+<td>项数、顺序、格式、终止一致，无截断</td>
+<td>输出跨度与输入开销</td>
+</tr>
+<tr class="odd">
+<td>B03</td>
+<td>两文件净额与重新读取</td>
+<td>替换其中一条数据，数字与新版本读取证据都对</td>
+<td>历史复用、批读</td>
+</tr>
+<tr class="even">
+<td>B04</td>
+<td>小仓库定位与项目审查</td>
+<td>命中目标定义、引用路径、变更影响，排除诱饵</td>
+<td>搜索、工具往返</td>
+</tr>
+<tr class="odd">
+<td>B05</td>
+<td>单缺陷修复</td>
+<td>复现失败，修复后原测与隐藏边界测试通过</td>
+<td>首次修复、返工</td>
+</tr>
+<tr class="even">
+<td>B06</td>
+<td>跨文件重构</td>
+<td>API、行为和回归测试一致，未改测试规避检查</td>
+<td>上下文、冲突</td>
+</tr>
+<tr class="odd">
+<td>B07</td>
+<td>完整小功能开发</td>
+<td>验收脚本、异常输入、集成与使用说明均通过</td>
+<td>首次合格总时</td>
+</tr>
+<tr class="even">
+<td>B08</td>
+<td>学习与多来源研究</td>
+<td>固定资料包，关键概念、相互冲突的证据与引用可核对</td>
+<td>检索、事实质量</td>
+</tr>
+<tr class="odd">
+<td>B09</td>
+<td>长文档、续会话与压缩</td>
+<td>第一轮提取，第二轮替换资料并按新版本修订；来源与数值正确</td>
+<td>缓存、恢复与重读</td>
+</tr>
+<tr class="even">
+<td>B10</td>
+<td>可控工具故障恢复</td>
+<td>注入一次可恢复错误并校验最终产物，禁止重复副作用</td>
+<td>重试、丢事件</td>
+</tr>
+<tr class="odd">
+<td>B11</td>
+<td>多格式文档整理</td>
+<td>表格数据、章节、链接与指定格式经解析器和抽查核对</td>
+<td>文档质量与耗时</td>
+</tr>
+<tr class="even">
+<td>B12</td>
+<td>复杂协作与整合</td>
+<td>可独立分支、共享文件和故意过期证据，最终集成通过，写入无冲突</td>
+<td>资源、等待与协调</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一题在同一对齐块内使用完全相同起始快照。不同重复更换等难度种子。题目要求流程时验证流程与答案，其余按产物验收，不强迫对照组使用特定工具。非确定任务盲去组别，按事实与证据 40、需求覆盖 30、可复核性 20、格式 10 评分，至少 85/100 且无虚构关键来源或硬性遗漏。争议交另一位复核，保留原分与理由。</p>
+</section>
+<section id="83-正式实验与统计" class="level3">
+<h3>8.3　正式实验与统计</h3>
+<ol type="1">
+<li><strong>预注册</strong>。P1 登记任务、样本、超时、评价器、费用限制。P6 冻结哈希、构建、模型标识、推理设置、服务档、宿主工具、网络条件、顺序、随机种子、资源上限与主指标。历史题可作校准，盲集不在调参阶段使用。不得看成绩后更换主指标。</li>
+<li><strong>四条件</strong>。R 为裸宿主，O 为安装 2.0 后 OFF，V 为仓库 1.4.0 所带 1.2.0 核心 ON，N 为 2.0 Native ON。对照任务正文相同，V/N 从各自可用的等价入口开启，记录真实激活证据。支持本机原生 Fast 或增强路由时另批独立实验。主比较 N 对 R，N 对 O 分析激活，O 对 R 分析常驻影响，N 对 V 分析迭代增益。</li>
+<li><strong>数量</strong>。每端 12 类 × 5 个种子 × 4 条件 = 240 槽，两端 480 槽。1 槽为一次完整任务，可含多轮、工具与重试。B09 在一槽内先开新会话再做恢复题。其他题每槽独立会话，避免接续重复答案。空开关另做无模型的本地检查。旧版无法激活记不支持或失败，不能冒充有效 V；不影响已完整的 N/R 比较，须披露差距。</li>
+<li><strong>控制偏差</strong>。按宿主、题型、种子分块，块内随机交错四条件、均衡首位，独立隔离 profile、工作目录和结果路径。同端同一时刻默认仅跑一个正式槽。分列进程冷启动、会话恢复和供应商缓存状态；新进程不等于供应商冷缓存。无法确认缓存时标 NA。不同主模型或路由不可混成一个加速比。</li>
+<li><strong>验收时钟</strong>。开始于用户提交，冷启动另报启动至合格全时，结束于所有要求及必要验证首次满足。交互等待单列，不能只扣慢组。外部盲评可事后标记首个合格产物的时间，额外修复轮计到真正合格为止。记录启动、首次请求、首流事件、首可见内容、最终答复首段、工具区间、重试和验收。并行区间不简单求和。</li>
+<li><strong>失败处理</strong>。计入超时、拒绝、内存不足、启动失败、配置错误、未执行与缺证据。分列计划、已尝试、完成、合格、失败、未跑。必选对照未跑或缺关键遥测不能判通过。按 P1 校准冻结每类时间上限 L，建议取同类先导耗时上界的两倍并校对业务容忍度。未合格的已尝试任务在惩罚统计中记 L；另报真实已耗时间与原因。中断重跑有新 attempt ID，保留旧记录，预定义外部停服才允许另列重跑块。</li>
+<li><strong>计算</strong>。同时报首次通过率、预算内最终通过率、每个有效任务成本、成对中位降幅 median(1−T_N/T_R)、含失败惩罚的同口径降幅、P50/P95、最慢项、重试、工具回环有效率、请求数、输入/输出与缓存读。按任务等权，按宿主独立。对每个任务内配对块做分层 bootstrap，固定种子、5000 次、报告 95% 区间。每格五次只作筛查，尾部分位和罕见错误不作强结论。区间跨越零时不宣称确有收益。</li>
+<li><strong>补样与停止</strong>。预设最多一次补测，独立新种子，仅对证据不足的主要任务组每题再加五对 N/R。需另获费用和时间授权，初测、复测、合并结果全部报告，标注追加性质。若方向仍不确定，交付差距和下一步建议，不反复采样直到好看。构建或模型变更另立实验，不与原样本混算。</li>
+</ol>
+</section>
+<section id="84-硬门禁与研发目标" class="level3">
+<h3>8.4　硬门禁与研发目标</h3>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>建议必须通过的条件</th>
+<th>研发目标与解释</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>控制与安全</td>
+<td>指定原生入口空开关 0 次模型调用，带任务 0 次专为加载策略的额外往返；0 次误切换、跨会话污染、未经授权改档或敏感泄漏</td>
+<td>与旧版逐事件对照；任务自身需要的正常工具请求单列</td>
+</tr>
+<tr class="even">
+<td>质量</td>
+<td>每端 N 至少 57/60 预算内合格且不低于 R、O，关键事实、安全和显性验证无新增严重错误；此前可过而现在失败的配对逐项复核</td>
+<td>首次通过率不得靠多次重试掩盖，未解质量退化阻断</td>
+</tr>
+<tr class="odd">
+<td>常驻与短任务</td>
+<td>每端 B01、B03 分别检查 N/R、O/R，配对耗时比中位 ≤1.05，并列 N/O</td>
+<td>短任务中位退化 ≤5%。B02 单列长输出，不能凭可见增量推算 GPU 吞吐</td>
+</tr>
+<tr class="even">
+<td>主收益</td>
+<td>每端 B06、B07、B12 合并等权的 N/R 惩罚耗时中位降幅为正，95% 区间下界大于 0，合格配对方向一致；任一类退化超过 5% 需修复或禁用后重验</td>
+<td>B06/07 复杂编程降时 20%–35%，B12 高并行降时 30%–50%，目标区间上限不限制更好结果</td>
+</tr>
+<tr class="odd">
+<td>轮次与工具</td>
+<td>预期合法工具回环成功数 / 合法调用数 ≥99%，无重复写副作用。预设拒绝和注入错误单独按预期判定，样本不足 100 列绝对数并补回放</td>
+<td>B03/04/07 模型往返数降 20%–40%，按相同任务统计主代理与全体调用，不能转移成本</td>
+</tr>
+<tr class="even">
+<td>资源与费用</td>
+<td>在批准上限内，收支与用量可追溯，缺失值不填零。必需成本无法约束时不得继续付费</td>
+<td>分列总量、每次合格的总成本、缓存读和峰值内存。保真收益与付费或换模型收益分列</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>发布解释</strong>　以上是拟议验收规则。性能目标未达到时，即使硬门禁通过，也逐项列为未达并由用户决定是否接受限定场景发布。硬门禁未过只能交候选、缺陷与证据，不宣称达成 2.0 性能目标。必要情景没有真实运行时不签该端正式支持。小样本的通过是当前冻结任务集的结论，不作普遍承诺。</p>
+</section>
+</section>
+<section id="s9" class="level2">
+<h2>9. Resource &amp; Effort Planning · 资源与额度</h2>
+<p><strong>排班与能力</strong>　正式交付 A 229 h，B 151 h，共 380 h。交付后另计 A 6 h、B 4 h。A/B 是责任与时段，可由研发人员与获授权的 Agent 协作承担。工时包含设计、实现、主动监看、评审与交接，不按模型思考时长计费。产品用户做范围、预算、权限与签收决定。独立评审者应能核验证据，不由变更作者自签。</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>A/B 人时</th>
+<th style="text-align: right;">在线任务槽</th>
+<th>初估模型请求范围</th>
+<th>主要瓶颈与低成本替代</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0</td>
+<td>20/12</td>
+<td style="text-align: right;">0</td>
+<td>0–0</td>
+<td>版本资料与目标机访问，优先离线证据</td>
+</tr>
+<tr class="even">
+<td>P1</td>
+<td>20/12</td>
+<td style="text-align: right;">8</td>
+<td>24–96</td>
+<td>限额与路由，先跑夹具</td>
+</tr>
+<tr class="odd">
+<td>P2</td>
+<td>45/27</td>
+<td style="text-align: right;">24</td>
+<td>72–288</td>
+<td>实际命令入口、临时目录，先验本地事件</td>
+</tr>
+<tr class="even">
+<td>P3</td>
+<td>40/9</td>
+<td style="text-align: right;">80</td>
+<td>240–960</td>
+<td>长上下文、并发内存，用回放筛选</td>
+</tr>
+<tr class="odd">
+<td>P4</td>
+<td>15/30</td>
+<td style="text-align: right;">44</td>
+<td>132–528</td>
+<td>网关多工具与版本兼容，先测 Mod</td>
+</tr>
+<tr class="even">
+<td>P5</td>
+<td>20/12</td>
+<td style="text-align: right;">16</td>
+<td>48–192</td>
+<td>多代理累计消费和传输权限，先模拟交接</td>
+</tr>
+<tr class="odd">
+<td>P6</td>
+<td>45/27</td>
+<td style="text-align: right;">488</td>
+<td>1464–5856</td>
+<td>吞吐、正式盲评、连续额度，分块暂停</td>
+</tr>
+<tr class="even">
+<td>P7</td>
+<td>24/22</td>
+<td style="text-align: right;">20</td>
+<td>60–240</td>
+<td>真实试用机会与用户时间，不能用合成任务补齐</td>
+</tr>
+<tr class="odd">
+<td>P8</td>
+<td>6/4</td>
+<td style="text-align: right;">8</td>
+<td>24–96</td>
+<td>升级漂移，先小样本巡检</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>估算依据</strong>　到 G7 最多预排 680 个主要在线任务槽，含 P6 中 8 个可选兼容槽；另有 P8 的 8 槽。仅按每槽平均 3–12 个请求做容量敏感性估计，至 G7 为 2040–8160 个请求。实际可能超出，尤其多代理、工具重试和长任务。此数不含开发对话、离线回放与另批补测，也不是消费授权或硬上限。跨端模拟不发真实请求，授权后的真实交接按所有子请求合计。</p>
+<ul>
+<li><strong>T46–49 吞吐门槛</strong>。四个工作日平均每天 120 槽。若可用 8 h 机器窗口且有效利用率 75%，单槽平均需 ≤180 秒。每槽 5 分钟则约需 40 机器小时，按每日 6 有效机器小时上调至 7 天。P1 采集单槽数据，G5 根据两端分层耗时重算。未获后台运行授权则按实际窗口计算。优先扩展日程，禁止将同机争用的并发结果混入单机基线。</li>
+<li><strong>计算资源</strong>。初始一个外层任务，观察 CPU、内存峰值、磁盘、429 与工具吞吐，再决定是否增加内部并发。按可用内存扣除系统及主端预留后除以单子任务实测峰值，向下取整，再与可用并发配额和宿主上限取小。余量不足时不派生。正式比较保持同等外部条件。</li>
+<li><strong>Token 和费用</strong>。P1 记录每个路由的输入、缓存读/写、输出、可计费推理、特殊工具与服务档。按供应商账单拆为互斥计费项，含在输出中的推理量不再累加。每个阶段预测为各类槽数 × 先导单槽用量 × 对应单价之和，另列开发对话、复测和工具费用。以每百万 Token 报价时除以一百万。可用均值和高位样本各算一版，样本不足用已知上界。示例假如 680 槽平均每槽合计 3 万输入和 3000 输出，则为 2040 万输入与 204 万输出；纯算例，不能作预算承诺。</li>
+<li><strong>预算停止规则</strong>。每批启动前登记可用总额、当前余额、每批上限及单任务边界。建议 70% 复核、85% 暂停可选运行，预计下一块将超额即停。重试及所有子任务共用账本。无费率、无可靠上限或余额不清只做离线。遇到限额不换未授权账号。</li>
+<li><strong>调度档案</strong>。高推理用于状态竞态、接口语义、架构取舍、根因诊断、统计及发布裁决；批量重放、格式检查、汇总用确定性脚本，低成本执行只处理有判分器的可重复任务。工具强度高表示反复调用或多环境操作；上下文高表示需联合阅读多份规范、长轨迹或跨端差异，中为单组件及相关材料，低为局部输入。三列独立，不代表选定 Effort。</li>
+<li><strong>交给下一对话</strong>。CSV 中“被测平台”锁定产品组合，“研发执行 Harness”表示完成研发任务的工具宿主，两者可以不同。分别填研发 Model、Harness、Effort、Token、单价、费用和预算归属。被测模型实际 ID 与推理设置按现场条件另列；不可用切换被测条件来降低研发对话成本。保留 WP ID、工时、依赖和门禁。无模型的纯脚本步骤可标脚本，未知价格保持待定。</li>
+</ul>
+</section>
+<section id="s10" class="level2">
+<h2>10. Risk Management · 风险、备份与恢复</h2>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>优先级与负责人</th>
+<th>风险及预防</th>
+<th>检测信号</th>
+<th>应急、恢复与复验</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>高 A</td>
+<td>模型、API、别名或档位漂移。冻结路由和版本</td>
+<td>回执、能力清单或用量格式变化</td>
+<td>停止混算，保留旧数据，重做 1.4/4.4 并另开实验</td>
+</tr>
+<tr class="even">
+<td>高 A</td>
+<td>Harness 生命周期或 Mod 兼容变化。隔离试装</td>
+<td>命令消失、工具丢失、来源变未知</td>
+<td>禁用单个适配器，回已验版本或 Lite，重测全部入口</td>
+</tr>
+<tr class="odd">
+<td>高 B</td>
+<td>限速、额度或 API 不稳定。分块预算</td>
+<td>429、余额预警、连续超时</td>
+<td>遵守 Retry-After，可安全重试的临时错误建议最多两次退避加抖动；401/403、额度耗尽不盲重试。留断点，恢复后先小请求</td>
+</tr>
+<tr class="even">
+<td>高 A</td>
+<td>状态串会话、丢更新、提示误触。会话键与顺序校验</td>
+<td>旧 ON 覆盖 OFF、无接受证据、fork 继承</td>
+<td>暂停切换并提示状态未知，按可信事件重建，回放并发和重启</td>
+</tr>
+<tr class="odd">
+<td>高 A</td>
+<td>配置冲突或升级覆盖。安装前比较标记和所有者</td>
+<td>非本包内容变化、重复加载</td>
+<td>停止写入，按基线三方合并，仅撤自有变更，重跑安装与原任务</td>
+</tr>
+<tr class="even">
+<td>高 B</td>
+<td>凭据、个人内容与跨端数据泄露。字段白名单、最小权限</td>
+<td>合成敏感标记出现在导出或非允许目标</td>
+<td>停止记录与传输，隔离材料，通知责任人按权限撤销或轮换，重新脱敏核查</td>
+</tr>
+<tr class="odd">
+<td>高 A</td>
+<td>工具失败、重复写入和越权。明确单写者与授权</td>
+<td>同任务重复副作用、权限错误、证据不完整</td>
+<td>对外部操作先核实真实状态，禁盲重试；退回原生工具后验证产物</td>
+</tr>
+<tr class="even">
+<td>中 A</td>
+<td>内存不足、队列堵塞或进程泄漏。按资源测算并发</td>
+<td>进程未启、峰值逼近上限、任务失联</td>
+<td>暂停派发、降并发、仅清理本任务可安全终止的进程，检查部分写入再恢复</td>
+</tr>
+<tr class="odd">
+<td>高 B</td>
+<td>测试偏差、历史复用或缓存污染。随机配对与变体</td>
+<td>旧答案命中、缺重读、构建不一致</td>
+<td>记录无效原因，冻结新题与顺序，按预案重测，保留原结果</td>
+</tr>
+<tr class="even">
+<td>中 B</td>
+<td>上下文丢失与交接损坏。持久化清单和摘要</td>
+<td>找不到 run ID、快照不匹配</td>
+<td>回最近可验检查点，先补缺失证据，旧会话记忆不作为授权</td>
+</tr>
+<tr class="odd">
+<td>高 A/B</td>
+<td>性能未达或路线不可行。逐项消融</td>
+<td>无收益、负收益、功能只能尽力适配</td>
+<td>关闭该项，回最近通过的版本，提出替代与重验成本；缺强制能力就阻断，不静默改目标</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>配置与代码回滚操作单</strong></p>
+<ol type="1">
+<li>变更前保存主机范围、路径、所有者、权限、原始字节哈希、版本、原有修改和预期差异。含敏感值的备份仅存用户授权的受限本地位置，不进仓库、对话或交接包；交接只给不含秘密的引用。既有备份不可覆盖。</li>
+<li>对变更做预览，按本包标记最小合并。先在临时副本验证，再在授权范围内写入。注册、状态格式、配置和代码分别可追溯。变更后复读校验配置解析和哈希。备份与状态迁移先在副本演练。</li>
+<li>故障时停止新调度，保留授权中的在途工作，禁止重复执行。禁用本包注册，按基线、当前、安装后版本三方比较；无外部变更才恢复原件。有冲突保留用户现状和差异，不整体覆盖。回到已验证的发行包与兼容状态，禁止盲目用旧 ON 覆盖新 OFF。</li>
+<li>在干净会话和恢复会话分别验证原工作流、开关、权限、卸载及手工配置；记录恢复时长、无法恢复项和证据。涉及不可逆外部动作应由负责人确认真实结果。</li>
+</ol>
+<p><strong>维护安排</strong>　P8 为建议首轮。此后按授权每月查兼容与费用趋势，宿主、路由、模型、安装器或协议变更触发专项回归。严重安全或数据问题先停受影响功能再修复；一般性能变化进入下一次成对测试。优先积累 DSH/CC 长任务与缓存证据，再扩 DT 研究和 GPT 调度。所有维护均需新的执行指令，不默认长期驻留或自动更新。</p>
+</section>
+<section id="s11" class="level2">
+<h2>11. Deliverables &amp; Definition of Done · 交付与完成定义</h2>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>交付物</th>
+<th>来源</th>
+<th>签收依据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>项目基线与决策记录</td>
+<td>P0–P1</td>
+<td>版本、限制、路由、批准范围、实验定义与复现步骤可查</td>
+</tr>
+<tr class="even">
+<td>共享核心及 Lite</td>
+<td>P2</td>
+<td>相同输入向量、安装升级卸载、旧版兼容与降级说明齐备</td>
+</tr>
+<tr class="odd">
+<td>DSH Native 与 CC Mod</td>
+<td>P2–P4</td>
+<td>各有独立包、校验和、最低实测组合、控制轨迹、已知差异与回退证据</td>
+</tr>
+<tr class="even">
+<td>任务与证据交接</td>
+<td>P5</td>
+<td>可单端运行、能拒收无效结果、可停用增强策略，有完整例子</td>
+</tr>
+<tr class="odd">
+<td>测试与性能证据</td>
+<td>P1–P6</td>
+<td>可重跑夹具、运行脚本、原始脱敏结果、失败清单、判分器、成本与分层统计可对账</td>
+</tr>
+<tr class="even">
+<td>发行与运维材料</td>
+<td>P7</td>
+<td>冻结包、校验和、变更说明、中英文安装与卸载文档、支持矩阵、试运行、签核与恢复演练</td>
+</tr>
+<tr class="odd">
+<td>维护移交</td>
+<td>P8</td>
+<td>兼容变化、回归报告、下一批待办和启动草案，单独验收</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>单包 DoD</strong>　范围内工作有版本化产物、输入指纹和可重复步骤。验收有原始证据与结论，相关测试确实执行。风险已处理或显式记录，资源消耗和未完成项已记账。交接足以让新会话恢复。未运行、跳过、预期失败、失败、阻塞、通过分别计数。</p>
+<p><strong>正式交付 DoD</strong>　G0–G6 必选项均过，G7 试用及恢复通过，两端各有真实 DeepSeek 组合和证据。无未关闭的 S0（泄漏、越权、串会话或数据破坏）或 S1（核心不可用、关键结果错误、无法恢复或门禁失败）。一般缺陷须有影响范围、临时办法、负责人、复验入口和用户面披露。交付物与实测包指纹一致。完整列出未达目标并取得签收。交付、上传公开仓库、正式发布和用户安装分别记录，互不推定。</p>
+</section>
+<section id="s12" class="level2">
+<h2>12. Execution Handoff · 分批执行与跨对话恢复</h2>
+<p><strong>初始状态</strong>　所有 P 和 WP 均为 NOT_STARTED。当前仅有本计划、调度表及空白模板。下一个可申请的最小单元为 P0 / 0.1。整阶段授权只覆盖该阶段，指定 WP 时只做该包，缺失依赖先报告。P3、P4 也是两个独立授权单元。</p>
+<section id="121-检查点保存协议" class="level3">
+<h3>12.1　检查点保存协议</h3>
+<ul>
+<li><strong>开始前</strong>　确认明确指令、阶段、WP、可写范围、可用账号与预算。读本计划、最后门禁、最近检查点和尚未关闭的风险。对照 Git 指纹与现场版本，记录差异。不要凭聊天记忆补出缺失授权。</li>
+<li><strong>保存位置</strong>　未来获准执行时建议用项目内 docs/ue2/ 下的决策、进度索引和交接摘要，以及用户指定持久位置中的受限 run 目录。只有获准的非敏感资料可进仓库。若仅临时空间可用，导出可下载的脱敏交接包并注明需要保存。当前工作区、/tmp、运行进程和对话历史均不能作为唯一副本。</li>
+<li><strong>保存时点</strong>　每个 WP 完成、正式实验每个配对块完成、配置变更前后、发生异常、准备暂停或交接前保存。记录计划版、阶段、WP、目标提交、未提交差异与新文件清单、配置摘要、输入和输出哈希、run ID、已完成块、下一个块、命令与退出码、预算余额和授权边界。保留必要的脱敏补丁或制品，只有哈希不能恢复内容。</li>
+<li><strong>暂停</strong>　停止新增调用与派发，等待安全检查点，登记在途动作和实际终态。未核实的副作用标 UNKNOWN。状态标 PAUSED，保存文件后复读校验。阶段结束后即便所有包通过也必须停下。</li>
+<li><strong>恢复</strong>　新会话先核对计划和授权，再核对代码、配置、包、夹具、工具版本、预算与证据哈希。现场漂移先作影响分析。跑最小的已批准离线健康检查，跳过已验证且输入未变的块，未完成配对按第 8 节补齐或另开块。UNKNOWN 先查事实。任何影响结果的变化触发相应重验。</li>
+<li><strong>状态流转</strong>　NOT_STARTED → READY → RUNNING → VERIFYING → PASS；可分支至 PAUSED、PARTIAL、BLOCKED、FAIL。只有明确恢复指令才继续暂停的工作。状态表每个 WP 一行，阶段结论取自证据，不能由任务数或进度百分比自动推断。</li>
+</ul>
+</section>
+<section id="122-每批必须提交的七项交接" class="level3">
+<h3>12.2　每批必须提交的七项交接</h3>
+<pre class="text"><code>批次 ID / 计划版 / 授权范围 / 负责人 / 日期 / 目标快照 / 状态
+1. 已完成事项             WP、产物、版本、证据引用
+2. 尚未完成事项           未跑项、未决授权、继续或暂停原因
+3. 验收结果               标准、实际数值、计数、判定、run ID
+4. 遗留问题与风险         严重度、影响、负责人、恢复条件
+5. 文件及配置变更         增删改、哈希、受限备份引用、回滚办法
+6. 下一批上下文和输入     前置门禁、依赖、当前花费与余额、检查点
+7. 下一阶段启动指令草案   明确边界、可做与不可做、停止位置
+阶段门禁 / 复核者 / 是否满足后续依赖 / 等待用户指示</code></pre>
+</section>
+<section id="123-阶段启动卡" class="level3">
+<h3>12.3　阶段启动卡</h3>
+<p>下表均为未来可复制的<strong>指令草案</strong>。共同后缀为“仅执行所列范围，以第 5 节和第 8 节验收。没有授权不产生外部消费或改变全局设置。结束或受阻时输出七项交接并停止，不进入其他阶段。”</p>
+<div class="sc"><table>
+<thead>
+<tr class="header">
+<th>申请批次</th>
+<th>输入</th>
+<th>启动指令草案</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0</td>
+<td>本计划与仓库快照</td>
+<td>仅启动 P0（0.1–0.4），只读审计仓库与可用现场，核对目标端能力、预算缺口和试验规则，交 G0。不安装、不调用付费模型。</td>
+</tr>
+<tr class="even">
+<td>P1</td>
+<td>G0、已确认测试范围</td>
+<td>仅启动 P1，建立隔离环境、B01–12 夹具和回放。按单列的在线授权完成校准，否则只交离线结论，停在 G1。</td>
+</tr>
+<tr class="odd">
+<td>P2</td>
+<td>G1、状态参考、DSH 路由</td>
+<td>仅启动 P2，先共享核心与 Lite，再 DSH 激活、隔离和首轮证据，交 G2。不改模型。</td>
+</tr>
+<tr class="even">
+<td>P3</td>
+<td>G2、DSH Alpha 与预算</td>
+<td>仅启动 P3，按批读、缓存、调度顺序做 DSH 消融，关闭负收益特性，交 G3。不启动 P4。</td>
+</tr>
+<tr class="odd">
+<td>P4</td>
+<td>G2、G1 的 CC 记录、B 窗口</td>
+<td>单独启动 P4，按已确认排班验证 CC Mod 和 DeepSeek 网关，交 G4。与 P3 共享的接口变更须登记。</td>
+</tr>
+<tr class="even">
+<td>P5</td>
+<td>G3、G4、协作边界</td>
+<td>仅启动 P5，先验证本地交接与单端回退，增强路由限已批准选项，交 G5。</td>
+</tr>
+<tr class="odd">
+<td>P6</td>
+<td>G5、实验冻结清单与额度</td>
+<td>仅启动 P6，先加固和独立签核，满足冻结条件后才做正式评测，交 G6，不发版。</td>
+</tr>
+<tr class="even">
+<td>P7</td>
+<td>G6、试用范围及签收人</td>
+<td>仅启动 P7，核对实测包，试运行、恢复演练和验收，交 G7。未经另行授权不得对外发布。</td>
+</tr>
+<tr class="odd">
+<td>P8</td>
+<td>G7、版本差异和问题单</td>
+<td>仅启动 P8，完成首轮巡检和维护清单，交 G8，不自动升级。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>单包恢复草案</strong>　“仅恢复 P__ / WP __，读取检查点 __ 和交接包 __。先核对授权、输入指纹、剩余预算与在途动作，列出可复用结果；仅补做本包未完成部分。验收后按七项格式交接并停止。”</p>
+<p><strong>给模型调度对话的草案</strong>　“请读取 UE2-MRP 1.0 与 UE2-WBS.csv，仅做资源调度。保留原 WP ID、依赖、工时和双主线次序。按能力与三项负载填写研发执行 Model × Harness × Effort、预计输入输出、价格依据、预算与备选。另列被测路由和推理档，不擅改保真对照。不能确定的金额保留未知。按阶段汇总并找出额度冲突。不要开始研发。”</p>
+</section>
+</section>
+</section>
+</article></main><script>const list=[...document.querySelectorAll('#s5 .level3')],sel=document.querySelector('#sel'),q=document.querySelector('#q');function show(){let total=0;list.forEach((s,i)=>{let n=0;for(const row of s.querySelectorAll('tbody tr')){row.hidden=!(sel.value=='*'||+sel.value===i)||!row.textContent.toLowerCase().includes(q.value.trim().toLowerCase());if(!row.hidden)n++}s.hidden=!n;total+=n});document.querySelector('#count').textContent=total+' / 42'}sel.onchange=q.oninput=show;show();const menu=[...document.querySelectorAll('nav a')];function here(){let active=menu.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<140).pop()||menu[0];for(const a of menu)a.classList.toggle('active',a===active)}window.addEventListener('scroll',here,{passive:true});here()</script></html>
