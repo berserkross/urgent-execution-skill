@@ -1,15 +1,20 @@
 # Sprint 02 · G2 isolated installation only
 
-**Prepared for user execution.** The user reported 5.99 GiB available on
+**HOLD · Independent ChatGPT review required.** Do not retry either installer.
+The first local preflight stopped on a reparse point before the Node worker
+started. No trial, profile or rollback receipt exists for that attempt.
+There is nothing to roll back. See the [hotfix handoff](Handoff.md).
+
+The user reported 5.99 GiB available on
 Windows 11, above the 2.5 GiB floor. Production DSH Web is running at PID
 33632 with a Billion Context child and `$env:DSH_HOME\profiles\web`. Leave
-both processes and the profile alone. Installation is authorized. Web startup,
+both processes and the profile alone. Local installation is paused. Web startup,
 activation, task dispatch, model access and merge are excluded. This procedure
 supersedes Sprint 01's installation and rollback commands.
 
 ## Preflight and inputs
 
-Use ordinary non-elevated PowerShell 7.4+ on Windows 11 x64. Choose a private
+After review and clearance, use ordinary non-elevated PowerShell 7.4+ on Windows 11 x64. Choose a private
 local folder outside Git, the production home and all profile trees. Keep
 other writers out of the trial. Leave the production `DSH_HOME` in the calling
 shell so the script can identify the protected root. Check it matches the
@@ -23,23 +28,40 @@ uses a local archive and offline pnpm. No registry download is required.
 
 | File | SHA-256 |
 |---|---|
-| [G2.ps1](G2.ps1) | `b4abe6106d680adb70a9881ee6ee986ddfb22fd285f7889b246556d2215f77aa` |
+| [G2.ps1](G2.ps1) | `dc751a03b7dd4d2bf169b0df54f8f8c98946f61d7e9a4006e7fac68976d8e832` |
 | [ue2-dsh-s01.tgz](../DSH-Adapter-Sprint-01/ue2-dsh-s01.tgz) | `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf` |
 
-The script expects Node.js v26.15.0, the official npm distribution of
-`@deepseek-ai/dsh@0.3.0-rc.2` and the native Windows x64 pnpm 12.29.0 binary.
-It looks beside installed commands for the actual files. It never executes a
-package-manager bootstrapper or an arbitrary DSH wrapper. Other installation
-layouts may require explicit verified paths. If discovery alone fails, check
-the paths locally with `Get-Command node.exe,dsh,pnpm | Select-Object Name,Source`.
-Use `-DshEntry` for the installed `@deepseek-ai\dsh\lib\bin.js` and `-PnpmExe`
-for the native `@pnpm\exe.win32-x64\pnpm.exe` only if known. Use the same options
-for rollback. If either file is absent, stop. No toolchain installation or
-upgrade is included.
+## Accepted tool paths
 
-## Install once
+G2 checks Node.js v26.15.0, DSH rc.2 and the native pnpm 12.29.0 x64
+executable. Physical paths remain supported. The reviewed package-link
+root is fixed to
+`%USERPROFILE%\Documents\Codex\apps\deepseek-harness\node_modules`.
+It is independent of the production DSH home. Changing PATH or supplying
+`-DshEntry` or `-PnpmExe` does not add a trusted root.
 
-In PowerShell 7.4+ from the folder containing the two verified files, paste
+| Package alias under this root | Only accepted file | Required virtual-store package |
+|---|---|---|
+| `@deepseek-ai\dsh` | `lib\bin.js` | `@deepseek-ai+dsh@0.3.0-rc.2` with optional 32-hex peer suffix |
+| `@pnpm\exe.win32-x64` | `pnpm.exe` | `@pnpm+exe.win32-x64@12.29.0` |
+| `pnpm` | `pnpm.exe` | `pnpm@12.29.0` |
+
+An alias must lead directly into the same root's physical
+`.pnpm\<package>\node_modules\<exact package name>` directory. G2 uses
+.NET to resolve the actual directory link, then checks the destination
+and executable components again. The worker receives the physical path.
+Server shares, device paths, traversal, redirects in parents or descendants,
+and mismatched hashes stop installation. No link exception applies to
+production, the trial, the archive or Node.
+
+Keep the original tools installed. A different user profile, redirected
+Documents folder, nonstandard store or packaged CLI may be refused. Stop on
+a mismatch and report the sanitized stage. Do not relocate links, weaken
+policy or reinstall the toolchain as a workaround.
+
+## Install once · reference only until review
+
+Only after clearance, in PowerShell 7.4+ from the folder containing the two verified files, paste
 the entire block. Save the raw downloads without changing encoding or line endings.
 The installer checks the bundle again before extraction and
 add. Use the original archive without unpacking it.
@@ -47,7 +69,7 @@ add. Use the original archive without unpacking it.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'b4abe6106d680adb70a9881ee6ee986ddfb22fd285f7889b246556d2215f77aa') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'dc751a03b7dd4d2bf169b0df54f8f8c98946f61d7e9a4006e7fac68976d8e832') { throw 'Script digest mismatch' }
   if ((Get-FileHash -LiteralPath .\ue2-dsh-s01.tgz -Algorithm SHA256).Hash -ne '41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf') { throw 'Bundle digest mismatch' }
   pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1
   if ($LASTEXITCODE -ne 0) { throw 'Stop. Keep the trial offline.' }
@@ -69,7 +91,7 @@ an arbitrary home, profile or PID. Run from the same verified folder.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'b4abe6106d680adb70a9881ee6ee986ddfb22fd285f7889b246556d2215f77aa') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'dc751a03b7dd4d2bf169b0df54f8f8c98946f61d7e9a4006e7fac68976d8e832') { throw 'Script digest mismatch' }
   $receipt = Read-Host 'Paste the private G2 rollback receipt'
   pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1 -Rollback $receipt
   if ($LASTEXITCODE -ne 0) { throw 'Stop. Do not retry, delete or restore directories.' }

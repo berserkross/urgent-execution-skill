@@ -1,9 +1,45 @@
 # G2 verification record
 
-## Scope and provenance
+**Hold for independent ChatGPT review.** The first local attempt stopped in
+preflight. No local trial or receipt was produced. See the [handoff](Handoff.md)
+for the original failure, the reproduced stack and the observed links.
+
+## Package-link regression coverage
+
+**Passed** on [420e345](https://github.com/berserkross/urgent-execution-skill/commit/420e345958463320096759a84dec7441d71a708a)
+in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49519039526/job/152453338147).
+[Skill validation](https://github.com/berserkross/urgent-execution-skill/actions/runs/49519039518)
+also passed. The Windows job recorded both observed symbolic links, automatic
+discovery, install and removal, path guard results and retained failure evidence.
+The installer digest is recorded in the [handoff](Handoff.md).
+
+The [layout fixture](PnpmLayout.ps1) uses a fresh Windows x64 user folder,
+pnpm 12.29.0 with isolated linking and the release packages. It reproduces
+the old preflight failure with only the historical selector and path checker.
+The [rehearsal](Rehearsal.ps1) then exercises the current script. Production paths,
+process observations and memory readings are synthetic. The collision case
+injects a fixed trial ID into a test copy of the worker in memory.
+No test Web server or model is involved.
+
+| Check | Required outcome |
+|---|---|
+| Physical tools, automatic discovery via both installed package links, explicit NTFS directory symlink | Hash canonical files, install offline, verify composition, remove with receipt and restore dump |
+| Wrong role, wrong digest, UNC path, traversal, alternate stream | Refuse before use |
+| External target, sibling store, package swap, junction into production, second redirect inside store | Refuse even with a valid file elsewhere |
+| Redirected home and linked archive | Refuse without creating a trial |
+| Existing trial ID | Exclusive creation fails with EEXIST and the marker survives. A separate in-memory worker test supplies the ID |
+| Wrong or replayed receipt, trial drift | Refuse rollback |
+| Pinned entry with missing CLI modules | Stop before profile creation. Preserve the trial marker, database and matching archive in the runner sandbox |
+
+An intermediate test supplied a bundle path containing a parent traversal.
+The fixture now constructs an absolute path from its parent directory. The
+installer still rejects traversal. The recorded results cover a hosted runner,
+not the user's local executable location, credentials or processes.
+
+## Original preparation and provenance
 
 - Preparation began at [45eb7dc](https://github.com/berserkross/urgent-execution-skill/commit/45eb7dcd1bc0f4860ad29040a51ce8481abb0021). Reviewed Sprint 01 Installation, Handoff, the archive manifest, staging code and 11 packed files. SHA-256 `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf`. No rebuild or Adapter changes.
-- User-reported Windows 11 environment with 5.99 GiB available, Node.js 26.15.0, DSH 0.3.0-rc.2 and pnpm 12.29.0. A running production Web and child are expected. Installation alone is authorized. No user PC access, model requests, Web startup or telemetry probe took place.
+- User-reported Windows 11 environment with 5.99 GiB available, Node.js 26.15.0, DSH 0.3.0-rc.2 and pnpm 12.29.0. A running production Web and child are expected. The original installation clearance is on hold. No user PC access, model requests, Web startup or telemetry probe took place.
 - The toolchain for a particular Windows installation may differ from npm even when its version strings match. This procedure deliberately uses the npm CLI entry with the reviewed release modules, so a packaged carrier cannot silently substitute its own pnpm. The native Windows executable hash comes from the registry SHA-512-checked [x64 package](https://registry.npmjs.org/@pnpm/exe.win32-x64/-/exe.win32-x64-12.29.0.tgz).
 
 ## Why the CLI stays in the trial
@@ -27,7 +63,7 @@ For audit only. These are argument lists inside the isolated worker. Do not run 
 
 Linux cloud tests exercised native pnpm 12.29.0 directly and via the actual npm CLI under Node 26.15.0. Add registered only the local dependency and one trailing bundle layer. Remove restored the original configuration dump byte for byte. An early cross-process removal attempt used a different pnpm store and failed. The revised procedure keeps one trial store and checks its fingerprint together with the home tree on rollback. The only allowed store link is the pnpm projects entry pointing back to this trial. The Linux rehearsal used platform-specific path and process fixtures. Wrong receipts, repeated removal and trial drift were rejected.
 
-## Hosted Windows rehearsal
+## Earlier hosted Windows rehearsal with physical paths
 
 [GitHub Actions, job 152428033543](https://github.com/berserkross/urgent-execution-skill/actions/runs/49511753617/job/152428033543)
 passed on [7e1b665](https://github.com/berserkross/urgent-execution-skill/commit/7e1b6656017cc7cf5d9e760fb7950222150d757d).

@@ -1,9 +1,8 @@
 # Sprint 01 checkpoint · 2026-12-15 UTC
 
-> **Sprint 01 historical record.** For the approved installation only, use the
-> [Sprint 02 G2 procedure](../DSH-Adapter-Sprint-02/README.md). The newer snapshot
-> reports 5.99 GiB available and an active production Web process. Do not run
-> the old initialization, startup or rollback instructions below.
+> **Historical record.** The first local G2 preflight stopped safely.
+> [Sprint 02 hotfix handoff](../DSH-Adapter-Sprint-02/Handoff.md) supersedes
+> these instructions. Wait for independent ChatGPT review. Do not retry.
 
 **Independent offline review passed. Windows installation approval pending.**
 
