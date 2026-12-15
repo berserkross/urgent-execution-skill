@@ -12,10 +12,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '26.15.0'
       - name: Prepare pinned CLI and native package manager on hosted runner
@@ -27,4 +27,13 @@ jobs:
           if ($LASTEXITCODE) { throw 'Tool preparation failed' }
       - name: Exercise boot-free installation, denial cases and rollback
         shell: pwsh
-        run: ./TVS/execution/DSH-Adapter-Sprint-02/Rehearsal.ps1
+        run: |
+          try {
+            & ./TVS/execution/DSH-Adapter-Sprint-02/Rehearsal.ps1
+          } catch {
+            $line = $_.InvocationInfo.ScriptLineNumber
+            $file = Split-Path -Leaf $_.InvocationInfo.ScriptName
+            $message = ($_.Exception.Message -replace '[\r\n]+',' ') -replace '[a-f0-9]{32,}', '[redacted]'
+            Write-Host "::error title=Hosted G2 check::$file line $line - $message"
+            exit 1
+          }

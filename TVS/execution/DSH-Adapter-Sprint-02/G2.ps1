@@ -303,6 +303,9 @@ try {
   $proc.WaitForExit()
   if ($proc.ExitCode -ne 0 -or $err.Result) {
     $detail = ($err.Result -split '\r?\n' | Where-Object { $_ -match '^Error: [a-zA-Z0-9 ._-]+$' } | Select-Object -First 1)
+    if (!$detail) {
+      $detail = ($err.Result -split '\r?\n' | Where-Object { $_ -match '^\[stdin\]:[0-9]+$|^  code: .[A-Z_]+.,?$' }) -join ' '
+    }
     throw "G2 stopped. $detail Leave any new directory offline. No retry or replacement."
   }
   $result = $out.Result | ConvertFrom-Json
