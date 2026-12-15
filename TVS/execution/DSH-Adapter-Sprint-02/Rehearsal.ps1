@@ -6,7 +6,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 $tools = Join-Path $env:RUNNER_TEMP 'g2-tools\node_modules'
 $started = [datetime]::UtcNow.AddMinutes(-5)
 $pin = $started.ToFileTimeUtc()
-$trusted = '127.0.0.1,localhost,device.example.ts.net'
+$trusted = '127.0.0.1:3080,localhost:3080,device.example.ts.net:80'
 $opts = @{
   ExpectedTrustedHosts = $trusted
   ProductionStartFileTimeUtc = $pin
@@ -22,7 +22,7 @@ $sentinel = Join-Path $fixture 'package.json'
 [IO.File]::WriteAllText($sentinel,'{"fixture":true}')
 $nodePath = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $expectedBin = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Documents\Codex\apps\deepseek-harness\node_modules\@deepseek-ai\dsh\lib\bin.js'
-$shape = '"{0}" --max-old-space-size=1536 "{1}" web --no-open --port 3080 --trusted-host 127.0.0.1 --trusted-host localhost --trusted-host device.example.ts.net'
+$shape = '"{0}" --max-old-space-size=1536 "{1}" web --no-open --port 3080 --trusted-host 127.0.0.1:3080 --trusted-host localhost:3080 --trusted-host device.example.ts.net:80'
 $expectedLine = $shape -f $nodePath,$expectedBin
 $replacement = $null
 $observedMain = [pscustomobject]@{Id=33632;ProcessName='node';Path=$nodePath;StartTime=$started}
@@ -84,9 +84,8 @@ function Check-Probe([bool]$Pass,[string]$List = $trusted) {
   } elseif (!$failed -or $output.Count) { throw 'Failed probe leaked output or succeeded.' }
 }
 Check-Probe $true
-Check-Probe $false '127.0.0.1,other.example.ts.net'
-Check-Probe $false '127.0.0.1,localhost,other.example.ts.net'
-Check-Probe $false ''
+Check-Probe $false '127.0.0.1:3080,device.example.ts.net:80'
+Check-Probe $false '127.0.0.1:3080,localhost:3080,other.example.ts.net:80'
 $replacement = [Collections.Generic.Queue[object]]::new()
 $replacement.Enqueue($observedMain)
 $changed = $observedMain.PSObject.Copy()
@@ -195,9 +194,12 @@ $wrongLines = @(
   $expectedLine.Replace(' --max-old',' --inspect --max-old')
   $expectedLine.Replace(' web ',' cli ')
   $expectedLine.Replace('--no-open ','')
-  $expectedLine.Replace('3080','3081')
+  $expectedLine.Replace('--port 3080','--port 3081')
   $expectedLine.Replace('--port 3080','--port 3080 --port 3080')
-  $expectedLine.Replace('--trusted-host localhost ','')
+  $expectedLine.Replace('--trusted-host localhost:3080 ','')
+  $expectedLine.Replace('127.0.0.1:3080 --trusted-host localhost:3080','localhost:3080 --trusted-host 127.0.0.1:3080')
+  $expectedLine.Replace('ts.net:80','ts.net:3080')
+  $expectedLine.Replace('ts.net:80','ts.net')
   $expectedLine.Replace('localhost','127.0.0.1')
   $expectedLine.Replace('127.0.0.1','0.0.0.0')
   $expectedLine.Replace('device.example','different.example')
@@ -218,11 +220,26 @@ Reject-Identity 'listener mismatch'
 $owner = 33632,33633
 Reject-Identity 'listener mismatch'
 $owner = 33632
-if (Compare-Object $before @(Trials)) { throw 'Identity failure created a trial.' }
-# Even an independently supplied matching wildcard cannot relax the policy.
-$observedCim.CommandLine = $expectedLine.Replace('device.example.ts.net','*.example.ts.net')
-Check-Probe $false '127.0.0.1,localhost,*.example.ts.net'
+# Match the supplied list to each invalid command so a mere mismatch cannot
+# mask a port or wildcard policy regression in either script.
+foreach ($invalid in @(
+  $trusted.Replace('ts.net:80','ts.net:443')
+  $trusted.Replace('ts.net:80','ts.net:8080')
+  $trusted.Replace('127.0.0.1:3080','127.0.0.1:80')
+  $trusted.Replace('localhost:3080','localhost:80')
+  $trusted.Replace('device.example','*.example')
+)) {
+  $prefix = ($expectedLine -split ' --trusted-host ',2)[0]
+  $observedCim.CommandLine = $prefix + ' --trusted-host ' + $invalid.Replace(',',' --trusted-host ')
+  Reject-Identity 'Production Web command mismatch'
+  Check-Probe $false $invalid
+  Require-Denial { & $script -ExpectedTrustedHosts $invalid -ProductionStartFileTimeUtc $pin -Bundle $bundle } 'Invalid trusted host'
+}
 $observedCim.CommandLine = $expectedLine
+Check-Probe $false ''
+Require-Denial { & $script -ProductionStartFileTimeUtc $pin -Bundle $bundle } 'Invalid trusted host'
+if (Compare-Object $before @(Trials)) { throw 'Identity failure created a trial.' }
+Write-Host '::notice title=Trusted hosts::Both scripts accepted the approved 3080/3080/80 sequence and refused invalid ports, order, duplicates, omissions, substitutions and wildcards.'
 Write-Host '::notice title=Production identity::Pinned start, image, command, entry and port checks passed. Missing and reused PID refused.'
 
 # Test the resolver without adding a test mode to the installer.

@@ -119,7 +119,7 @@ function Assert-WebCommand([string]$Command, [string]$PhysicalBin, [string]$Host
   # The operator supplies exact authorities independently. Never derive trust from argv.
   $hosts = $HostList.Split(',')
   $label = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
-  $tail = "\A$label\.$label\.ts\.net(?::3080)?\z"
+  $tail = "\A$label\.$label\.ts\.net(?::(?:80|3080))?\z"
   $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
   $tails = 0
   foreach ($authority in $hosts) {
