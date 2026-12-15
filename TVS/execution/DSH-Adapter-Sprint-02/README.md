@@ -12,44 +12,83 @@ both processes and the profile alone. Local installation is paused. Web startup,
 activation, task dispatch, model access and merge are excluded. This procedure
 supersedes Sprint 01's installation and rollback commands.
 
-## Preflight and inputs
+## Files and operator prerequisites
 
-After review and clearance, use ordinary non-elevated PowerShell 7.4+ on Windows 11 x64. Choose a private
+After review and clearance, use a clean, non-elevated PowerShell 7.4+ session started without a profile on Windows 11 x64. Choose a private
 local folder outside Git, the production home and all profile trees. Keep
-other writers out of the trial. Leave the production `DSH_HOME` in the calling
+other writers out of the trial. For G2 only, leave the production `DSH_HOME` in the calling
 shell so the script can identify the protected root. Check it matches the
 running production home. `DSH_PROFILE`, `DSH_PROFILE_DIR`, `UE2_NATIVE_PROFILE`
 and `UE2_TASK_PROFILE` must all be absent. If a check fails, stop. Never bypass
 execution policy, relax a hash check or change a live profile to make this pass.
 
-Save these files by their exact names in the private folder and review the
-script. The commands below run locally from that folder. The installation
+Save raw files under their exact names without editing their line endings.
+The standalone probe needs only its own file and the existing installed tools. The commands below run locally from that folder. The installation
 uses a local archive and offline pnpm. No registry download is required.
 
 | File | SHA-256 |
 |---|---|
-| [G2.ps1](G2.ps1) | `80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac` |
+| [Get-ProductionIdentity.ps1](Get-ProductionIdentity.ps1) | `6db9679055f476f2bbc4315e9ca81b6fa6fad1956c4f4830b02ac32dcbf90be3` |
+| [G2.ps1](G2.ps1) | `f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a` |
 | [ue2-dsh-s01.tgz](../DSH-Adapter-Sprint-01/ue2-dsh-s01.tgz) | `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf` |
 
-## Production identity required for both operations
+## Standalone read-only probe · reference pending review
 
-Keep local execution on hold. The recorded PID alone cannot distinguish
-the original process from a later instance with the same number. The
-available record has no independently verified start time. Both reference
-blocks require the same previously approved decimal Windows FILETIME
-(`StartTime.ToFileTimeUtc()`, 100 ns ticks since 1601 UTC) for PID 33632.
-Do not derive it automatically from the process being checked. An absent
-value, a restart or an unreadable identity requires a stop and review.
+Use a clean, non-elevated PowerShell 7.4+ session without a profile, with
+local tool search paths and no transcript. Run only after separate clearance,
+from the verified download directory. No DSH home or bundle is required for
+this step. The probe reads Windows process and listener metadata, resolves
+the local Node path and hashes the pinned DSH entry. It does not contact the port.
 
-Before and after the worker, Windows must report the expected Node executable
-and the same start time. The executable must match the physical Node selected
-by tool discovery. The command must begin with that path, `node.exe` or `node`,
-then the exact absolute Windows path to the pinned DSH entry
-under the installation below or its verified physical target, followed by
-`web` with no other options except optional `--port 3080` or `--port=3080`.
-PID 33632 must own the TCP listener on 3080 even when the port is implicit.
-The script reads local socket metadata without connecting to the service.
-Do not paste a production command line into reports.
+1. Consult the previously approved launch settings independently of PID 33632.
+   Identify the exact ordered values of all `--trusted-host` arguments. Type
+   those values only, separated by commas without spaces, at the masked prompt.
+   Keep the list private. Do not copy a running process's command line or use
+   the synthetic CI values as evidence. Stop if no independent record exists.
+2. Verify the probe digest against the reviewed commit and run this block
+   by itself. It does not run G2.
+
+```powershell
+& {
+  $ErrorActionPreference = 'Stop'
+  if ((Get-FileHash -LiteralPath .\Get-ProductionIdentity.ps1 -Algorithm SHA256).Hash -ne '6db9679055f476f2bbc4315e9ca81b6fa6fad1956c4f4830b02ac32dcbf90be3') { throw 'Probe digest mismatch' }
+  $approvedHosts = Read-Host -MaskInput 'Approved host values in order, comma separated'
+  & .\Get-ProductionIdentity.ps1 -ExpectedTrustedHosts $approvedHosts
+}
+```
+
+3. Expect a sanitized verification summary and one decimal
+   `Candidate ProductionStartFileTimeUtc`. A refusal produces no candidate.
+   Stop here. Review the value and process history independently. Windows
+   FILETIME counts 100 ns ticks since 1601 UTC. To inspect its UTC date,
+   use `[datetime]::FromFileTimeUtc([long](Read-Host 'Candidate FILETIME'))`.
+   Compare with the known launch time, original process and any restart record.
+   Two matching samples cannot establish continuity before the first sample.
+4. Only after explicit approval, manually enter the original approved integer
+   and the same independently approved host list in a separately authorized
+   operation. Never pipe a probe result into G2, populate a parameter from
+   live discovery or replace a stale pin automatically. Any uncertainty,
+   changed process or failed check requires a stop and review.
+
+## Exact identity policy
+
+Both scripts require PID 33632, the discovered physical Node executable,
+matching process names and creation times, the pinned rc.2 DSH package
+alias or verified physical entry and sole ownership of TCP 3080 listeners.
+The command must begin with that executable path, `node.exe` or `node`.
+The only subsequent arguments, in order, are:
+
+- `--max-old-space-size=1536` and the absolute DSH entry
+- `web --no-open --port 3080`
+- one `--trusted-host` and one authority for **each** approved value in order
+
+There must be at least one loopback value (`127.0.0.1`, `localhost` or
+`[::1]`) and exactly one device name of the form `device.tailnet.ts.net`.
+Each may include `:3080` only if explicitly pinned. Exact spelling, count
+and order must match. Duplicates, wildcards and unlisted options fail.
+The private values are neither shipped nor inferred. The shorthand command
+from the earlier rehearsal is no longer accepted. Windows parses complete
+quoted or unquoted tokens. Embedded quotes and malformed quoting are refused.
 
 Direct children can come and go independently. Their inventory does not
 gate G2. A changed main process, listener ownership, profile inventory or
@@ -86,7 +125,7 @@ policy or reinstall the toolchain as a workaround.
 
 ## Install once · reference only until review
 
-Only after clearance, in PowerShell 7.4+ from the folder containing the two verified files, paste
+Only after clearance in a separate clean session with the verified installer and archive, paste
 the entire block. Save the raw downloads without changing encoding or line endings.
 The installer checks the bundle again before extraction and
 add. Use the original archive without unpacking it.
@@ -94,11 +133,11 @@ add. Use the original archive without unpacking it.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne '80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a') { throw 'Script digest mismatch' }
   if ((Get-FileHash -LiteralPath .\ue2-dsh-s01.tgz -Algorithm SHA256).Hash -ne '41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf') { throw 'Bundle digest mismatch' }
   [long]$approvedStart = Read-Host 'Previously verified UTC FILETIME for PID 33632'
-  pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1 -ProductionStartFileTimeUtc $approvedStart
-  if ($LASTEXITCODE -ne 0) { throw 'Stop. Keep the trial offline.' }
+  $approvedHosts = Read-Host -MaskInput 'Approved host values in order, comma separated'
+  & .\G2.ps1 -ExpectedTrustedHosts $approvedHosts -ProductionStartFileTimeUtc $approvedStart
 }
 ```
 
@@ -117,11 +156,11 @@ an arbitrary home, profile or PID. Run from the same verified folder.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne '80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a') { throw 'Script digest mismatch' }
   $receipt = Read-Host 'Paste the private G2 rollback receipt'
   [long]$approvedStart = Read-Host 'Previously verified UTC FILETIME for PID 33632'
-  pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1 -ProductionStartFileTimeUtc $approvedStart -Rollback $receipt
-  if ($LASTEXITCODE -ne 0) { throw 'Stop. Do not retry, delete or restore directories.' }
+  $approvedHosts = Read-Host -MaskInput 'Approved host values in order, comma separated'
+  & .\G2.ps1 -ExpectedTrustedHosts $approvedHosts -ProductionStartFileTimeUtc $approvedStart -Rollback $receipt
 }
 ```
 

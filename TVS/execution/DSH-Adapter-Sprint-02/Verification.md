@@ -4,7 +4,53 @@
 preflight. No local trial or receipt was produced. See the [handoff](Handoff.md)
 for the original failure, the reproduced stack and the observed links.
 
-## Production identity regression coverage
+## Production arguments and read-only probe
+
+**Passed** on [883d8ec](https://github.com/berserkross/urgent-execution-skill/commit/883d8ec9687565ceb4a7dd90dcf2589f61f06447)
+in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49524307279/job/152471751941).
+[Skill validation](https://github.com/berserkross/urgent-execution-skill/actions/runs/49524307087)
+also passed. See the [handoff](Handoff.md) for the exact script and archive digests.
+
+The [Windows test](Rehearsal.ps1) uses actual Windows tokenization, the
+pinned pnpm installation and real offline trial operations. It simulates
+the process, clock, memory and listener observations. The private host list
+was unavailable. The fixture follows the reported shape in the supplied
+order, using `127.0.0.1`, `localhost` and `device.example.ts.net` as synthetic
+authorities. These values are test data only.
+
+| Check | Required result |
+|---|---|
+| Alias and physical DSH entry, exact heap limit, Web flags, port and repeated hosts | Return the expected decimal timestamp after two samples. Install and rollback with a separate test pin |
+| Wrong image, path, entry, mode, PID, missing process, missing command or mismatched creation times | Refuse |
+| Process replaced between samples | Probe refuses without returning a candidate |
+| Both observations changed before the installer starts | Original approved pin rejects the replacement |
+| Missing or changed heap limit, injected Node option, extra DSH flag, wrong or repeated port, malformed quote or abbreviated invocation | Refuse |
+| Host missing, added, duplicated, changed, wildcard or missing independent list | Refuse |
+| Absent listener or conflicting owner | Refuse |
+| Probe success and failure | Preserve environment, monitored files and trial names. Emit no raw command or private host. Refusals produce only a fixed error |
+
+Both files contain the same delimited validation region. CI compares its
+source before running either script. This keeps the probe independently
+usable with no dot-sourcing or installer invocation. PowerShell 7 compiles
+a fixed interop declaration in memory. Windows `CommandLineToArgvW` splits
+the command and `LocalFree` releases the buffer. Only the ordered token
+sequence in the [operator guide](README.md) passes. The probe holds the
+first timestamp in memory only for its second observation. It has no
+approval or installation path.
+
+The fixture checks the entire process environment in memory, paths and file
+hashes under the synthetic production home and Sprint 02 directory, and the
+trial directory inventory. It does not monitor every OS write or prove that
+the user's endpoint security tools permit in-memory interop. No PowerShell
+was run on the development computer or the user's PC for this correction.
+The private command, actual listener, hostname spellings and timestamp still
+require local verification after review. A different argument order or host
+form stops verification. No Web instance was started.
+
+## Earlier production identity coverage
+
+These results apply to the previous abbreviated fixture. An implicit port
+or an invocation missing the reported runtime and Web flags now fails.
 
 **Passed** on [140d69b](https://github.com/berserkross/urgent-execution-skill/commit/140d69ba275f6c9077aee67f0abdf5d169e8e2c9)
 in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49521235095/job/152460993366).

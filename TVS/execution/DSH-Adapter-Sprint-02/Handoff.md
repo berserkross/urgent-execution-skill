@@ -9,18 +9,25 @@ on that computer during this investigation.
 
 ## Current review
 
-The [installer](G2.ps1) binds PID 33632 to the local Node executable, a
-previously verified UTC start time, the exact DSH Web command and TCP 3080
-ownership at both snapshots. It compares the complete command by digest.
-Changes to direct children alone do not stop G2. The pnpm resolver, protected profile and
-configuration checks, worker and bundle remain byte-identical to those in
-[the reviewed baseline](https://github.com/berserkross/urgent-execution-skill/commit/e4c757fa421cf43890c791b70071ebd70b37eaf4).
+[9259d6e](https://github.com/berserkross/urgent-execution-skill/commit/9259d6e75a86929fd81b5012bb58ee1c90e57fed)
+received a conditional pass. Its abbreviated fixture omitted the heap flag,
+`--no-open` and repeated trusted hosts. That command is now rejected.
+The [installer](G2.ps1) and [standalone probe](Get-ProductionIdentity.ps1)
+apply the [same ordered argument policy](README.md) with Windows native
+tokenization. Hosted CI checks their shared source for equality.
 
-The [required start time](README.md) is absent from the local evidence
-supplied so far. Neither install nor rollback can proceed without a verified
-value. Do not substitute a live PID lookup. The exact Windows command spelling
-and listener ownership on the user's machine also remain unverified.
-See [verification](Verification.md) for regression evidence and limits.
+The probe verifies two observations of PID 33632, its executable, launch
+time, DSH entry, full arguments and ownership of TCP 3080. It returns only
+a sanitized summary and a candidate FILETIME. It cannot authorize the
+candidate. G2 still requires a separately approved timestamp for both
+operations. The approved host list must be supplied independently to each.
+No private hostname, production command line or real timestamp is committed.
+
+The operator's literal list, its ordering and exact launch spelling remain
+unverified. CI uses synthetic host values and the reported flag sequence.
+See [verification](Verification.md) for limits. No user computer was accessed.
+The pnpm resolver, profile checks, worker, rollback logic and bundle are
+unchanged from the reviewed baseline. Direct-child changes alone do not gate G2.
 
 ## Earlier package-link failure
 
@@ -73,7 +80,8 @@ identity change. Local Windows installation remains unverified.
 
 | Artifact | Digest |
 |---|---|
-| G2.ps1 | `80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac` |
+| Get-ProductionIdentity.ps1 | `6db9679055f476f2bbc4315e9ca81b6fa6fad1956c4f4830b02ac32dcbf90be3` |
+| G2.ps1 | `f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a` |
 | DSH rc.2 lib/bin.js | `d35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce` |
 | pnpm 12.29.0 Windows x64 | `1ffb0d9c8257f30465125d9ebe25cb81b1a12f7e88aa37f53596428a8e3fc300` |
 | Sprint 01 bundle | `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf` |
