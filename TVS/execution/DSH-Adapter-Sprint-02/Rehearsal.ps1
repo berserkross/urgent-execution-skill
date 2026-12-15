@@ -79,7 +79,7 @@ function Check-LinkedCycle {
   if (!($removed -match '^G2 REMOVAL VERIFIED')) { throw 'Linked removal failed' }
 }
 Check-LinkedCycle
-Write-Host 'Native pnpm discovery, install and rollback passed.'
+Write-Host '::notice title=Native pnpm::Discovery, install and rollback passed.'
 
 # Test the resolver without adding a test mode to the installer.
 $errors = $null
@@ -91,6 +91,28 @@ foreach ($s in $ast.EndBlock.Statements) {
     . ([scriptblock]::Create($s.Extent.Text))
   }
 }
+# Supply a prior trial ID only in an isolated worker test. The installer has
+# no ID override. It must fail at exclusive mkdir before changing the trial.
+$assign = $ast.EndBlock.Statements | Where-Object {
+  $_ -is [Management.Automation.Language.AssignmentStatementAst] -and $_.Left.Extent.Text -eq '$worker'
+}
+$workerBody = $assign.Right.Expression.Value
+if (!$workerBody) { throw 'Missing worker body.' }
+$fixedId = $other.Split('.')[0]
+$prefix = @'
+const forcedId = process.argv.pop()
+require('node:crypto').randomBytes = () => Buffer.from(forcedId,'hex')
+process.once('uncaughtException', e => {
+  if(e.code !== 'EEXIST' || e.syscall !== 'mkdir' ||
+     e.path !== require('node:path').join(process.argv[6],'UE2-G2-'+forcedId)) process.exitCode=1
+  else console.log('collision refused')
+})
+'@
+$collision = ($prefix + [Environment]::NewLine + $workerBody) |
+  node.exe --input-type=commonjs - Install $bundle $opts.DshEntry $opts.PnpmExe $local $env:DSH_HOME $env:DSH_HOME $fixedId
+if ($LASTEXITCODE -ne 0 -or $collision -cne 'collision refused' -or
+    !(Test-Path -LiteralPath (Join-Path $root "$name\unexpected"))) { throw 'Collision guard failed.' }
+
 if ((Local-Path $linkedEntry 'DSH') -cne (Join-Path $target 'lib\bin.js') -or
     (Local-Path $linkedPm 'pnpm') -cne (Join-Path $pmTarget 'pnpm.exe')) { throw 'Wrong canonical file.' }
 Require-Denial { Local-Path $linkedEntry } 'Path redirect refused'
@@ -119,16 +141,20 @@ Switch-FixtureLink SymbolicLink $target
 Check-LinkedCycle
 Switch-FixtureLink SymbolicLink (Split-Path (Split-Path $opts.DshEntry))
 Require-Denial { & $script -DshEntry $linkedEntry -Bundle $bundle } 'DSH rc.2 npm entry path check failed'
+$lookalike = Join-Path $modules '.pnpm-other\@deepseek-ai+dsh@0.3.0-rc.2\node_modules\@deepseek-ai\dsh'
+New-Item -ItemType Directory -Path $lookalike | Out-Null
+Switch-FixtureLink SymbolicLink $lookalike
+Require-Denial { Local-Path $linkedEntry 'DSH' } 'outside the pinned installation'
 Switch-FixtureLink Junction $protected
 Require-Denial { Local-Path $linkedEntry 'DSH' } 'outside the pinned installation'
 Switch-FixtureLink SymbolicLink $pmTarget
 Require-Denial { Local-Path $linkedEntry 'DSH' } 'outside the pinned installation'
-$nested = Join-Path $modules '.pnpm\@deepseek-ai+dsh@0.3.0-rc.2_nested\node_modules\@deepseek-ai\dsh'
+$nested = Join-Path $modules '.pnpm\@deepseek-ai+dsh@0.3.0-rc.2_0123456789abcdef0123456789abcdef\node_modules\@deepseek-ai\dsh'
 New-Item -ItemType Directory -Path (Split-Path $nested) | Out-Null
 New-Item -ItemType Junction -Path $nested -Target $target | Out-Null
 Switch-FixtureLink SymbolicLink $nested
 Require-Denial { Local-Path $linkedEntry 'DSH' } 'Path redirect refused'
-Write-Host 'Symbolic link, escape, nested junction, traversal, digest and production guards passed.'
+Write-Host '::notice title=Path checks::Symbolic link, escape, nested junction, traversal, digest, collision and production guards passed.'
 
 # A correct entry with missing CLI chunks must leave its stage intact.
 $incomplete = Join-Path $env:RUNNER_TEMP 'incomplete-cli'
@@ -145,7 +171,7 @@ if (!(Test-Path -LiteralPath (Join-Path $failedHome 'state\admission.sqlite')) -
     (Get-FileHash -LiteralPath (Join-Path $failed[0] 'ue2-dsh-s01.tgz')).Hash -ne (Get-FileHash $bundle).Hash) {
   throw 'Failure evidence or boundary mismatch.'
 }
-Write-Host 'Failed install retained its own evidence and stopped before profile creation.'
+Write-Host '::notice title=Failure injection::Failed install retained its own evidence and stopped before profile creation.'
 
 if ([IO.File]::ReadAllText($sentinel) -cne '{"fixture":true}' -or
     @(Get-ChildItem -LiteralPath (Join-Path $env:DSH_HOME 'profiles')).Count -ne 1) { throw 'Fixture drift' }

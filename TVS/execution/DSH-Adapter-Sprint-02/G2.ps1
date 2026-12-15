@@ -37,7 +37,7 @@ function Assert-LocalSyntax([string]$Value) {
 function Resolve-PnpmDirectory([string]$Link, [string]$File, [string]$Kind) {
   if ($Kind -eq 'DSH' -and $Link -ceq [IO.Path]::Combine($modules,'@deepseek-ai\dsh') -and
       $File -ceq [IO.Path]::Combine($Link,'lib\bin.js')) {
-    $pattern = '^@deepseek-ai\+dsh@0\.3\.0-rc\.2(?:_[A-Za-z0-9_@.+=-]+)?\\node_modules\\@deepseek-ai\\dsh$'
+    $pattern = '^@deepseek-ai\+dsh@0\.3\.0-rc\.2(?:_[0-9a-f]{32})?\\node_modules\\@deepseek-ai\\dsh$'
   } elseif ($Kind -eq 'pnpm' -and $File -ceq [IO.Path]::Combine($Link,'pnpm.exe') -and
             $Link -ceq [IO.Path]::Combine($modules,'@pnpm\exe.win32-x64')) {
     $pattern = '^@pnpm\+exe\.win32-x64@12\.29\.0\\node_modules\\@pnpm\\exe\.win32-x64$'
