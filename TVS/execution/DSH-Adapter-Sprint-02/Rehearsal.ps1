@@ -9,7 +9,7 @@ $opts = @{
   PnpmExe = Join-Path $tools '@pnpm\exe.win32-x64\pnpm.exe'
 }
 $script = Join-Path $PSScriptRoot 'G2.ps1'
-$bundle = Join-Path $PSScriptRoot '..\DSH-Adapter-Sprint-01\ue2-dsh-s01.tgz'
+$bundle = Join-Path (Split-Path -Parent $PSScriptRoot) 'DSH-Adapter-Sprint-01\ue2-dsh-s01.tgz'
 $env:DSH_HOME = Join-Path $env:RUNNER_TEMP 'G2 mock production'
 $fixture = Join-Path $env:DSH_HOME 'profiles\web'
 New-Item -ItemType Directory -Path $fixture | Out-Null

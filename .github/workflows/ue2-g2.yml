@@ -36,6 +36,7 @@ jobs:
             $line = $_.InvocationInfo.ScriptLineNumber
             $file = Split-Path -Leaf $_.InvocationInfo.ScriptName
             $message = ($_.Exception.Message -replace '[\r\n]+',' ') -replace '[a-f0-9]{32,}', '[redacted]'
-            Write-Host "::error title=Hosted G2 check::$file line $line - $message"
+            $trace = ([regex]::Matches($_.ScriptStackTrace,'[A-Za-z0-9-]+\.ps1: line [0-9]+').Value -join ', ')
+            Write-Host "::error title=Hosted G2 check::$file line $line - $message ($trace)"
             exit 1
           }
