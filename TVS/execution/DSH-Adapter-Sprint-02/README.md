@@ -6,7 +6,7 @@ started. No trial, profile or rollback receipt exists for that attempt.
 There is nothing to roll back. See the [hotfix handoff](Handoff.md).
 
 The user reported 5.99 GiB available on
-Windows 11, above the 2.5 GiB floor. Production DSH Web is running at PID
+Windows 11, above the 2.5 GiB floor. The last report placed production DSH Web at PID
 33632 with a Billion Context child and `$env:DSH_HOME\profiles\web`. Leave
 both processes and the profile alone. Local installation is paused. Web startup,
 activation, task dispatch, model access and merge are excluded. This procedure
@@ -28,8 +28,33 @@ uses a local archive and offline pnpm. No registry download is required.
 
 | File | SHA-256 |
 |---|---|
-| [G2.ps1](G2.ps1) | `dc751a03b7dd4d2bf169b0df54f8f8c98946f61d7e9a4006e7fac68976d8e832` |
+| [G2.ps1](G2.ps1) | `80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac` |
 | [ue2-dsh-s01.tgz](../DSH-Adapter-Sprint-01/ue2-dsh-s01.tgz) | `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf` |
+
+## Production identity required for both operations
+
+Keep local execution on hold. The recorded PID alone cannot distinguish
+the original process from a later instance with the same number. The
+available record has no independently verified start time. Both reference
+blocks require the same previously approved decimal Windows FILETIME
+(`StartTime.ToFileTimeUtc()`, 100 ns ticks since 1601 UTC) for PID 33632.
+Do not derive it automatically from the process being checked. An absent
+value, a restart or an unreadable identity requires a stop and review.
+
+Before and after the worker, Windows must report the expected Node executable
+and the same start time. The executable must match the physical Node selected
+by tool discovery. The command must begin with that path, `node.exe` or `node`,
+then the exact absolute Windows path to the pinned DSH entry
+under the installation below or its verified physical target, followed by
+`web` with no other options except optional `--port 3080` or `--port=3080`.
+PID 33632 must own the TCP listener on 3080 even when the port is implicit.
+The script reads local socket metadata without connecting to the service.
+Do not paste a production command line into reports.
+
+Direct children can come and go independently. Their inventory does not
+gate G2. A changed main process, listener ownership, profile inventory or
+protected configuration still stops verification. If the final check fails,
+preserve the trial and stop.
 
 ## Accepted tool paths
 
@@ -69,9 +94,10 @@ add. Use the original archive without unpacking it.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'dc751a03b7dd4d2bf169b0df54f8f8c98946f61d7e9a4006e7fac68976d8e832') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne '80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac') { throw 'Script digest mismatch' }
   if ((Get-FileHash -LiteralPath .\ue2-dsh-s01.tgz -Algorithm SHA256).Hash -ne '41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf') { throw 'Bundle digest mismatch' }
-  pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1
+  [long]$approvedStart = Read-Host 'Previously verified UTC FILETIME for PID 33632'
+  pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1 -ProductionStartFileTimeUtc $approvedStart
   if ($LASTEXITCODE -ne 0) { throw 'Stop. Keep the trial offline.' }
 }
 ```
@@ -91,9 +117,10 @@ an arbitrary home, profile or PID. Run from the same verified folder.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'dc751a03b7dd4d2bf169b0df54f8f8c98946f61d7e9a4006e7fac68976d8e832') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne '80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac') { throw 'Script digest mismatch' }
   $receipt = Read-Host 'Paste the private G2 rollback receipt'
-  pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1 -Rollback $receipt
+  [long]$approvedStart = Read-Host 'Previously verified UTC FILETIME for PID 33632'
+  pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\G2.ps1 -ProductionStartFileTimeUtc $approvedStart -Rollback $receipt
   if ($LASTEXITCODE -ne 0) { throw 'Stop. Do not retry, delete or restore directories.' }
 }
 ```

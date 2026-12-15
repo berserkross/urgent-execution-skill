@@ -4,14 +4,44 @@
 preflight. No local trial or receipt was produced. See the [handoff](Handoff.md)
 for the original failure, the reproduced stack and the observed links.
 
-## Package-link regression coverage
+## Production identity regression coverage
+
+**Passed** on [140d69b](https://github.com/berserkross/urgent-execution-skill/commit/140d69ba275f6c9077aee67f0abdf5d169e8e2c9)
+in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49521235095/job/152460993366).
+[Skill validation](https://github.com/berserkross/urgent-execution-skill/actions/runs/49521235050)
+also passed. Installer SHA-256
+`80c0201b8c914b5f5759fe34ba6ffcdfeeef9af7b5d15b89086c7c2cdbd390ac`.
+The rehearsal covered the production identity cases below and reran the
+package-link, rollback, collision and failed-installation checks.
+
+The [Windows rehearsal](Rehearsal.ps1) uses synthetic process, memory and
+listener observations. Its production command names the actual pinned pnpm
+package on the runner, even when a separate physical CLI runs the trial.
+The identity checks run on both install and rollback. No production Web
+service or network request to port 3080 is needed.
+
+| Observation | Expected result |
+|---|---|
+| Correct PID, executable, start and creation times, quoted alias and explicit port | Accept |
+| Verified physical entry, bare Node name, implicit port with correct listener | Accept |
+| Absent time pin, missing process, reused PID with both times changed, CIM time disagreement | Stop |
+| Wrong process name, wrong CIM PID, alternate executable in either observation or command | Stop |
+| Missing command, other script, other installation, wrong mode, extra arguments or wrong port | Stop |
+| Missing listener or conflicting owner | Stop |
+
+All identity refusals must leave the trial inventory unchanged. The fixture
+rejects any child inventory query. Child processes can restart independently
+and do not identify the main Web service. Production profile names and selected
+root/Web configuration files retain the previous snapshot checks.
+
+## Earlier package-link regression coverage
 
 **Passed** on [420e345](https://github.com/berserkross/urgent-execution-skill/commit/420e345958463320096759a84dec7441d71a708a)
 in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49519039526/job/152453338147).
 [Skill validation](https://github.com/berserkross/urgent-execution-skill/actions/runs/49519039518)
 also passed. The Windows job recorded both observed symbolic links, automatic
 discovery, install and removal, path guard results and retained failure evidence.
-The installer digest is recorded in the [handoff](Handoff.md).
+The [historical digest](https://github.com/berserkross/urgent-execution-skill/blob/e4c757fa421cf43890c791b70071ebd70b37eaf4/TVS/execution/DSH-Adapter-Sprint-02/Handoff.md) applies only to that version.
 
 The [layout fixture](PnpmLayout.ps1) uses a fresh Windows x64 user folder,
 pnpm 12.29.0 with isolated linking and the release packages. It reproduces
@@ -83,4 +113,15 @@ Do not run it on the target machine.
 
 ## Remaining boundaries
 
-Production checks compare the specified PID, process name and start time, the direct child inventory, profile names and selected root/Web configuration hashes within each run. They do not inspect command lines, prove a child process's role or freeze production activity. Natural process or file changes also cause a stop. The rollback receipt checks local consistency. Keep it private and use it only on a completed unchanged trial. A failure can leave a partial trial. Preserve it without retrying or deleting it. Windows user-machine results, actual activation and runtime behavior remain unverified.
+The trusted Node path is the physical `node.exe` selected by the existing
+tool lookup. Both Windows observations must agree with it. A different
+toolchain or spelling outside the narrow command grammar can stop G2.
+The approved FILETIME must match exactly in Get-Process. The CIM creation
+time can differ by less than one microsecond due to its lower precision.
+The original timestamp cannot be reconstructed from a PID alone.
+The full command line is compared in memory by SHA-256 and never logged.
+Socket ownership is checked locally without opening a connection.
+The two snapshots do not continuously monitor the process or prove that
+the Web service is healthy. A final refusal can leave trial data on disk.
+
+The rollback receipt checks local consistency. Keep it private and use it only on a completed unchanged trial. A failure can leave a partial trial. Preserve it without retrying or deleting it. Windows user-machine results, actual activation and runtime behavior remain unverified.
