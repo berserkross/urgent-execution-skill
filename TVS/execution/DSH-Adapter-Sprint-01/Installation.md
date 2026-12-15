@@ -12,7 +12,13 @@ Use [ue2-dsh-s01.tgz](./ue2-dsh-s01.tgz) from commit
 `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf`.
 Save it locally as a file, outside any checkout or DSH home. Never link the source directory.
 The archive contains all runtime modules. DSH supplies its own message factory only
-if the separate task gate is open. The probe below leaves it closed.
+if the separate task gate is open. Keep `UE2_TASK_PROFILE` **unset** throughout.
+Never set it to the trial name. Stop if this variable exists, even if empty.
+
+The manifest permits stable Node `^24.22.3 || >=26.13.1`. This covers 24.x
+from 24.22.3 and releases starting at 26.13.1, excluding all 25.x and earlier
+26.x. Offline build and verification used 24.22.3 and 26.15.0 on Linux.
+The remaining versions in the range have no build evidence here.
 
 ## Future operator procedure
 
@@ -42,7 +48,7 @@ function Assert-MemoryFloor {
 Assert-MemoryFloor
 Get-Command dsh,node,tar | Select-Object Name,Source
 if (!$env:DSH_HOME -or $env:DSH_PROFILE -or $env:DSH_PROFILE_DIR -or
-    $env:UE2_NATIVE_PROFILE -or $env:UE2_TASK_PROFILE) { throw 'Unexpected environment' }
+    $env:UE2_NATIVE_PROFILE -or (Test-Path Env:UE2_TASK_PROFILE)) { throw 'Unexpected environment' }
 $prod = (Resolve-Path -LiteralPath $env:DSH_HOME).Path
 $profiles = Join-Path $prod 'profiles'
 $existing = @(Get-ChildItem -Force -LiteralPath $profiles)
@@ -62,7 +68,13 @@ function Get-ProductionSnapshot {
 }
 $before = @(Get-ProductionSnapshot)
 if ((dsh --version) -ne '0.3.0-rc.2' -or $LASTEXITCODE) { throw 'DSH mismatch' }
-if ((node --version) -ne 'v24.22.3' -or $LASTEXITCODE) { throw 'Use verified Node build' }
+function Test-Ue2Node([string]$Release) {
+  if ($Release -cnotmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') { return $false }
+  $v = [version]$Release.Substring(1)
+  return (($v.Major -eq 24 -and $v -ge [version]'24.22.3') -or $v -ge [version]'26.13.1')
+}
+$nodeVersion = node --version
+if ($LASTEXITCODE -or !(Test-Ue2Node $nodeVersion)) { throw 'Unsupported Node version' }
 ```
 
 **2. Verify, then stage in a new private directory.** Supply the actual path to
@@ -73,6 +85,8 @@ home and empty SQLite ledger. It cannot invoke DSH or create a profile.
 
 ```powershell
 $archive = (Resolve-Path -LiteralPath (Read-Host 'Absolute path to ue2-dsh-s01.tgz')).Path
+if (![IO.Path]::IsPathFullyQualified($archive) -or $archive -notlike '*.tgz' -or
+    !(Test-Path -LiteralPath $archive -PathType Leaf)) { throw 'Local .tgz required' }
 $expected = '41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf'
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Bad archive' }
 $parent = Join-Path $env:LOCALAPPDATA ('UE2-' + [guid]::NewGuid().ToString('N'))
@@ -89,16 +103,41 @@ $env:DSH_AGENTS_HOME = Join-Path $trial 'agents'
 $env:DSH_TELEMETRY_DISABLED = '1'
 Set-Location -LiteralPath (Join-Path $trial 'work')
 $target = Join-Path $trial "profiles/$name"
-function Assert-Trial {
-  if ($env:DSH_HOME -cne $trial -or $trial -ieq $prod -or
+function Assert-Trial([switch]$Fresh) {
+  if ($name -cnotmatch '^ue2-s01-[0-9a-f]{16}$' -or $existing.Name -contains $name -or
+      $trial -cne (Join-Path $parent $name) -or $target -cne (Join-Path $trial "profiles/$name") -or
+      $env:DSH_HOME -cne $trial -or $trial -ieq $prod -or
       $env:DSH_AGENTS_HOME -cne (Join-Path $trial 'agents') -or
-      $env:DSH_PROFILE -or $env:DSH_PROFILE_DIR -or $env:UE2_TASK_PROFILE -or
+      $env:DSH_PROFILE -or $env:DSH_PROFILE_DIR -or (Test-Path Env:UE2_TASK_PROFILE) -or
       (Get-Content -LiteralPath (Join-Path $trial 'ue2-stage') -Raw) -cne $name) {
     throw 'Trial identity mismatch'
   }
+  $dirs = @($parent,$trial,$env:DSH_AGENTS_HOME,(Join-Path $trial 'work'))
+  if (!$Fresh) { $dirs += @((Join-Path $trial 'profiles'),$target) }
+  foreach ($dir in $dirs) {
+    $entry = Get-Item -Force -LiteralPath $dir
+    if (!$entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+      throw 'Unexpected directory or redirect'
+    }
+  }
+  $children = @(Get-ChildItem -Force -LiteralPath $trial)
+  if ($children.Name -contains 'cordis.patch.yml') { throw 'Unexpected home patch' }
+  if ($Fresh) {
+    if ($children.Name -contains 'profiles' -or (Test-Path -LiteralPath $target)) {
+      throw 'Refusing existing profiles'
+    }
+  } else {
+    $profilesNow = @(Get-ChildItem -Force -LiteralPath (Join-Path $trial 'profiles'))
+    if ($profilesNow.Count -ne 1 -or $profilesNow[0].Name -cne $name) { throw 'Unexpected profile' }
+    if (Get-ChildItem -Force -LiteralPath $target | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {
+      throw 'Profile entry redirects'
+    }
+    $patch = Get-Content -LiteralPath (Join-Path $target 'cordis.patch.yml') -Raw
+    if (($patch -replace '(?m)^#.*$', '').Trim() -cne '[]') { throw 'Unexpected profile patch' }
+  }
   if (Compare-Object $before @(Get-ProductionSnapshot)) { throw 'Production drift' }
 }
-Assert-Trial
+Assert-Trial -Fresh
 ```
 
 **3. Initialize once, then back up only the new profile.** The CLI can replace an
@@ -106,13 +145,17 @@ existing target. Require the *entire* profiles directory to be absent, including
 dangling links. Run the next block once under exclusive ownership. If interrupted,
 inspect the existing trial. Never repeat the replacement command against it.
 
+In rc.2, `--from-default-profile web` runs **before** the dump. The dump avoids
+app startup, but profile preparation writes `cordis.yml`. Every dump must use the
+guarded trial. `--dump-default-config` omits user and home layers, so the checks
+above inspect those separately. See the pinned [CLI preparation code](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/src/profile-boot.ts#L193-L199).
+
 ```powershell
 Assert-MemoryFloor
-Assert-Trial
-if ((Get-ChildItem -Force -LiteralPath $trial).Name -contains 'profiles' -or
-    (Test-Path -LiteralPath $target)) { throw 'Refusing existing target' }
+Assert-Trial -Fresh
 dsh --profile $name --from-default-profile web --dump-default-config | Out-Null
 if ($LASTEXITCODE) { throw 'Initialization failed' }
+Assert-Trial
 $manifest = Join-Path $target 'package.json'
 function Get-TrialBundles {
   ((Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).dsh.profile.bundles -join '|')
@@ -132,12 +175,15 @@ DSH forwards to its pnpm provider. Require an available offline provider and
 no scripts. Never approve builds, relax engine checks or edit a bundle list by hand.
 
 ```powershell
+Assert-MemoryFloor
 Assert-Trial
+if ((Get-TrialBundles) -cne $web) { throw 'Template changed' }
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Archive changed' }
-dsh plugin --profile $name add --offline --ignore-scripts $archive
+dsh plugin --profile $name add "$archive" --offline --ignore-scripts
 if ($LASTEXITCODE -or (Get-TrialBundles) -cne "$web|@local/ue2-dsh-s01") { throw 'Add failed' }
+Assert-Trial
 $dump = dsh --profile $name --dump-default-config
-if ($LASTEXITCODE -or !($dump -match 'ue2-dsh-s01')) { throw 'Missing bundle layer' }
+if ($LASTEXITCODE -or !($dump -match '@local/ue2-dsh-s01')) { throw 'Missing bundle layer' }
 $dump = $null
 Assert-Trial
 ```
@@ -164,14 +210,17 @@ or attachments are authorized. Preserve only sanitized observations.
 
 Stop just the trial server using its own console. Check the exact trial marker,
 path, profile manifest and process ownership. With the same verified variables
-and no running trial, remove only this bundle if installed.
+and no running trial, remove only this bundle if installed. The rc.2 CLI
+forwards the remaining arguments to pnpm. Use config flags for removal because
+pnpm 11.25.0 rejects a bare `--ignore-scripts` on `remove`.
 
 ```powershell
 $env:UE2_NATIVE_PROFILE = $null
 Assert-Trial
 if ((Get-TrialBundles) -cne "$web|@local/ue2-dsh-s01") { throw 'Review trial first' }
-dsh plugin --profile $name remove --ignore-scripts @local/ue2-dsh-s01
+dsh plugin --profile $name remove '@local/ue2-dsh-s01' --config.ignore-scripts=true --config.offline=true
 if ($LASTEXITCODE -or (Get-TrialBundles) -cne $web) { throw 'Removal incomplete' }
+Assert-Trial
 $dump = dsh --profile $name --dump-default-config
 if ($LASTEXITCODE -or ($dump -match 'ue2-dsh-s01')) { throw 'Unexpected layer' }
 $dump = $null

@@ -2,14 +2,18 @@ name: UE2 offline core
 on:
   push:
     branches: [ue2/fast-track-core, ue2/dsh-adapter-sprint-01]
-    paths: ['native/core/**', 'native/dsh/**', 'tests/dsh/**', 'TVS/execution/DSH-Adapter-Sprint-01/*.tgz', 'tests/core/**', '.github/workflows/ue2-core.yml']
+    paths: ['native/core/**', 'native/dsh/**', 'tests/dsh/**', 'TVS/execution/DSH-Adapter-Sprint-01/*.tgz', 'TVS/execution/DSH-Adapter-Sprint-01/Installation.md', 'tests/core/**', '.github/workflows/ue2-core.yml']
   pull_request:
-    paths: ['native/core/**', 'native/dsh/**', 'tests/dsh/**', 'TVS/execution/DSH-Adapter-Sprint-01/*.tgz', 'tests/core/**', '.github/workflows/ue2-core.yml']
+    paths: ['native/core/**', 'native/dsh/**', 'tests/dsh/**', 'TVS/execution/DSH-Adapter-Sprint-01/*.tgz', 'TVS/execution/DSH-Adapter-Sprint-01/Installation.md', 'tests/core/**', '.github/workflows/ue2-core.yml']
 permissions:
   contents: read
 jobs:
   core:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.22.3', '26.15.0']
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -17,9 +21,18 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24.22.3'
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pwsh -NoProfile -File tests/dsh/installation.ps1
       - run: node --test tests/core/*.test.mts
       - run: node native/core/demo.mts
       - run: python3 -B tests/core/compat.py
       - run: node --test tests/dsh/*.test.mjs
       - run: python3 -B native/dsh/build.py --check
+      - name: Rebuild and verify the packed bundle
+        run: |
+          python3 -B native/dsh/build.py
+          python3 -B native/dsh/build.py --check
+          git diff --exit-code -- TVS/execution/DSH-Adapter-Sprint-01/ue2-dsh-s01.tgz
