@@ -28,8 +28,8 @@ uses a local archive and offline pnpm. No registry download is required.
 
 | File | SHA-256 |
 |---|---|
-| [Get-ProductionIdentity.ps1](Get-ProductionIdentity.ps1) | `6db9679055f476f2bbc4315e9ca81b6fa6fad1956c4f4830b02ac32dcbf90be3` |
-| [G2.ps1](G2.ps1) | `f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a` |
+| [Get-ProductionIdentity.ps1](Get-ProductionIdentity.ps1) | `0df1f85c4fc313dec6a682be7d56318e367d3e7097cd3c63beea73afedaa3edf` |
+| [G2.ps1](G2.ps1) | `ead2ba6fa05cf13ff4236a9ee194d63bee3ee09ad5c8ca4024ceb4e35a8ac33c` |
 | [ue2-dsh-s01.tgz](../DSH-Adapter-Sprint-01/ue2-dsh-s01.tgz) | `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf` |
 
 ## Standalone read-only probe · reference pending review
@@ -51,7 +51,7 @@ the local Node path and hashes the pinned DSH entry. It does not contact the por
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\Get-ProductionIdentity.ps1 -Algorithm SHA256).Hash -ne '6db9679055f476f2bbc4315e9ca81b6fa6fad1956c4f4830b02ac32dcbf90be3') { throw 'Probe digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\Get-ProductionIdentity.ps1 -Algorithm SHA256).Hash -ne '0df1f85c4fc313dec6a682be7d56318e367d3e7097cd3c63beea73afedaa3edf') { throw 'Probe digest mismatch' }
   $approvedHosts = Read-Host -MaskInput 'Approved host values in order, comma separated'
   & .\Get-ProductionIdentity.ps1 -ExpectedTrustedHosts $approvedHosts
 }
@@ -84,8 +84,11 @@ The only subsequent arguments, in order, are:
 
 There must be at least one loopback value (`127.0.0.1`, `localhost` or
 `[::1]`) and exactly one device name of the form `device.tailnet.ts.net`.
-Each may include `:3080` only if explicitly pinned. Exact spelling, count
-and order must match. Duplicates, wildcards and unlisted options fail.
+Loopback values can be bare or carry `:3080`. The device name can be bare
+or carry `:80` or `:3080`. Each authority must match the independently
+approved list exactly, including its port, spelling, position and count.
+If `:80` is approved, omitting it or substituting `:3080` fails. The Web
+listener remains on TCP 3080. Duplicates, wildcards and unlisted options fail.
 The private values are neither shipped nor inferred. The shorthand command
 from the earlier rehearsal is no longer accepted. Windows parses complete
 quoted or unquoted tokens. Embedded quotes and malformed quoting are refused.
@@ -133,7 +136,7 @@ add. Use the original archive without unpacking it.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'ead2ba6fa05cf13ff4236a9ee194d63bee3ee09ad5c8ca4024ceb4e35a8ac33c') { throw 'Script digest mismatch' }
   if ((Get-FileHash -LiteralPath .\ue2-dsh-s01.tgz -Algorithm SHA256).Hash -ne '41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf') { throw 'Bundle digest mismatch' }
   [long]$approvedStart = Read-Host 'Previously verified UTC FILETIME for PID 33632'
   $approvedHosts = Read-Host -MaskInput 'Approved host values in order, comma separated'
@@ -156,7 +159,7 @@ an arbitrary home, profile or PID. Run from the same verified folder.
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
-  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a') { throw 'Script digest mismatch' }
+  if ((Get-FileHash -LiteralPath .\G2.ps1 -Algorithm SHA256).Hash -ne 'ead2ba6fa05cf13ff4236a9ee194d63bee3ee09ad5c8ca4024ceb4e35a8ac33c') { throw 'Script digest mismatch' }
   $receipt = Read-Host 'Paste the private G2 rollback receipt'
   [long]$approvedStart = Read-Host 'Previously verified UTC FILETIME for PID 33632'
   $approvedHosts = Read-Host -MaskInput 'Approved host values in order, comma separated'

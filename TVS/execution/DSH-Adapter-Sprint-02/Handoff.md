@@ -9,9 +9,12 @@ on that computer during this investigation.
 
 ## Current review
 
-[9259d6e](https://github.com/berserkross/urgent-execution-skill/commit/9259d6e75a86929fd81b5012bb58ee1c90e57fed)
-received a conditional pass. Its abbreviated fixture omitted the heap flag,
-`--no-open` and repeated trusted hosts. That command is now rejected.
+[0c411cd](https://github.com/berserkross/urgent-execution-skill/commit/0c411cd381c71221c5e8d285d2223694bc6dc354)
+passed implementation review but rejected the reported Tailscale port.
+The only change in each production script is the Tailscale hostname pattern.
+It now also permits `:80` when explicitly present in the independently
+approved list. Loopback still permits only an optional `:3080`. The Web
+listener and `--port 3080` checks are unchanged.
 The [installer](G2.ps1) and [standalone probe](Get-ProductionIdentity.ps1)
 apply the [same ordered argument policy](README.md) with Windows native
 tokenization. Hosted CI checks their shared source for equality.
@@ -23,8 +26,9 @@ candidate. G2 still requires a separately approved timestamp for both
 operations. The approved host list must be supplied independently to each.
 No private hostname, production command line or real timestamp is committed.
 
-The operator's literal list, its ordering and exact launch spelling remain
-unverified. CI uses synthetic host values and the reported flag sequence.
+The reported authority ports in order are `3080, 3080, 80`. CI exercises
+this sequence with a synthetic device name. The actual hostname, command
+and process identity remain unverified on the user machine.
 See [verification](Verification.md) for limits. No user computer was accessed.
 The pnpm resolver, profile checks, worker, rollback logic and bundle are
 unchanged from the reviewed baseline. Direct-child changes alone do not gate G2.
@@ -80,8 +84,8 @@ identity change. Local Windows installation remains unverified.
 
 | Artifact | Digest |
 |---|---|
-| Get-ProductionIdentity.ps1 | `6db9679055f476f2bbc4315e9ca81b6fa6fad1956c4f4830b02ac32dcbf90be3` |
-| G2.ps1 | `f02ee6b66b796214f8f1d1bcbe52275a76b654bd3d8665afc61afe54a304f73a` |
+| Get-ProductionIdentity.ps1 | `0df1f85c4fc313dec6a682be7d56318e367d3e7097cd3c63beea73afedaa3edf` |
+| G2.ps1 | `ead2ba6fa05cf13ff4236a9ee194d63bee3ee09ad5c8ca4024ceb4e35a8ac33c` |
 | DSH rc.2 lib/bin.js | `d35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce` |
 | pnpm 12.29.0 Windows x64 | `1ffb0d9c8257f30465125d9ebe25cb81b1a12f7e88aa37f53596428a8e3fc300` |
 | Sprint 01 bundle | `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf` |

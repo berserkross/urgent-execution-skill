@@ -6,17 +6,26 @@ for the original failure, the reproduced stack and the observed links.
 
 ## Production arguments and read-only probe
 
-**Passed** on [883d8ec](https://github.com/berserkross/urgent-execution-skill/commit/883d8ec9687565ceb4a7dd90dcf2589f61f06447)
-in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49524307279/job/152471751941).
-[Skill validation](https://github.com/berserkross/urgent-execution-skill/actions/runs/49524307087)
+**Passed** on [b164cc0](https://github.com/berserkross/urgent-execution-skill/commit/b164cc03f695b5b6ab71be4e41a579ee3a9abb4e)
+in the [hosted Windows x64 job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49529952262/job/152491336573).
+[Skill validation](https://github.com/berserkross/urgent-execution-skill/actions/runs/49529952285)
 also passed. See the [handoff](Handoff.md) for the exact script and archive digests.
 
-The [Windows test](Rehearsal.ps1) uses actual Windows tokenization, the
-pinned pnpm installation and real offline trial operations. It simulates
-the process, clock, memory and listener observations. The private host list
-was unavailable. The fixture follows the reported shape in the supplied
-order, using `127.0.0.1`, `localhost` and `device.example.ts.net` as synthetic
-authorities. These values are test data only.
+The [earlier passing job](https://github.com/berserkross/urgent-execution-skill/actions/runs/49524307279/job/152471751941)
+used bare authorities and missed the reported port combination. The
+[Windows rehearsal](Rehearsal.ps1) now uses `127.0.0.1:3080`, `localhost:3080`
+and `device.example.ts.net:80` in this order with one `--trusted-host` per
+value. Windows tokenization, the pinned pnpm installation and offline trial
+operations are real. The production process, clock, memory and listener
+observations are simulated.
+
+Both scripts must refuse a substituted or omitted port, changed hostname,
+missing, duplicated or reordered authority, wildcard, or missing approval.
+For Tailscale `:443` and `:8080`, both loopback spellings with `:80` and the
+wildcard, CI also supplies the same invalid list as the expected values.
+Both scripts must still reject it. This checks the port and hostname rules
+independently of exact list matching. The device's `:80` has no effect on
+the required Web listener on TCP 3080.
 
 | Check | Required result |
 |---|---|
