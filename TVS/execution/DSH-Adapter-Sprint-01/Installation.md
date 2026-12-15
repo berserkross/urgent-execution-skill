@@ -1,5 +1,10 @@
 # Disposable Web installation and rollback · held for later validation
 
+> **Sprint 01 historical record.** For the approved installation only, use the
+> [Sprint 02 G2 procedure](../DSH-Adapter-Sprint-02/README.md). The newer snapshot
+> reports 5.99 GiB available and an active production Web process. Do not run
+> the old initialization, startup or rollback instructions below.
+
 **Do not run on Windows now.** The reported 2.05 GiB available is below the
 2.5 GiB floor. Only proceed after a fresh passing memory check, explicit Windows
 installation approval, and a separate decision before boot. A local launch does

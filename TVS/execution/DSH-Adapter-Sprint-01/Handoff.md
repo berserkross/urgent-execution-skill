@@ -1,5 +1,10 @@
 # Sprint 01 checkpoint · 2026-12-15 UTC
 
+> **Sprint 01 historical record.** For the approved installation only, use the
+> [Sprint 02 G2 procedure](../DSH-Adapter-Sprint-02/README.md). The newer snapshot
+> reports 5.99 GiB available and an active production Web process. Do not run
+> the old initialization, startup or rollback instructions below.
+
 **Independent offline review passed. Windows installation approval pending.**
 
 ChatGPT performed the independent offline review. User sign-off remains pending.

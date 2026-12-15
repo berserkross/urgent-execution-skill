@@ -1,0 +1,50 @@
+# G2 verification record
+
+## Scope and provenance
+
+- Preparation began at [45eb7dc](https://github.com/berserkross/urgent-execution-skill/commit/45eb7dcd1bc0f4860ad29040a51ce8481abb0021). Reviewed Sprint 01 Installation, Handoff, the archive manifest, staging code and 11 packed files. SHA-256 `41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf`. No rebuild or Adapter changes.
+- User-reported Windows 11 environment with 5.99 GiB available, Node.js 26.15.0, DSH 0.3.0-rc.2 and pnpm 12.29.0. A running production Web and child are expected. Installation alone is authorized. No user PC access, model requests, Web startup or telemetry probe took place.
+- The toolchain for a particular Windows installation may differ from npm even when its version strings match. This procedure deliberately uses the npm CLI entry with the reviewed release modules, so a packaged carrier cannot silently substitute its own pnpm. The native Windows executable hash comes from the registry SHA-512-checked [x64 package](https://registry.npmjs.org/@pnpm/exe.win32-x64/-/exe.win32-x64-12.29.0.tgz).
+
+## Why the CLI stays in the trial
+
+These references point to the [pinned rc.2 source](https://github.com/deepseek-ai/deepseek-harness/tree/3c8592f5417a5cb74e52832ac656260f3a3b58ee). The installer also checks the loaded resolver results before initializing the profile.
+
+1. [Home resolution](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/util/home-paths/src/index.ts#L101-L152) prefers an explicit override, then a nonblank environment value, then the default. Agent configuration has a separate root. The child starts with a cleared environment. Scratch HOME, USERPROFILE, application data, XDG, temporary paths, package store, work directory and DSH agents root are separate from production. No user environment, model credentials, routes, patches or skills are copied. No UE2 switch is set. These controls assume a trusted local toolchain, private directories and no concurrent writers. They do not sandbox the Windows account.
+2. [Profile resolution and initialization](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/app-boot/src/profile.ts#L195-L246) uses `resolveDshHome()` and `profiles/<name>`. G2 checks `resolveDshHome()`, `resolveAgentsHome()` and `resolveProfileDir(name)` against the staged absolute paths. The script creates both profile directories exclusively before calling `initProfile` with the exact shipped `PROFILE_TEMPLATES.web.bundles`. It omits the destructive `--from-default-profile` switch entirely.
+3. [CLI dispatch](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/src/bin.ts#L29-L74) separates plugin operations and dumps from Web startup and its layered environment. The dump still writes `cordis.yml` during preparation and omits user layers. G2 separately requires an empty profile patch, no home patch, a unique trial and an unchanged ledger.
+4. [CLI plugin forwarding](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/apps/cli/src/plugin.ts#L80-L103) resolves the selected directory and calls the [plugin manager](https://github.com/deepseek-ai/deepseek-harness/blob/3c8592f5417a5cb74e52832ac656260f3a3b58ee/packages/boot/plugin-manager/src/operations.ts). pnpm executes in the profile with the CLI environment. The manager reconciles the ordered bundle list from installed dependencies. G2 supplies a private PATH with a verified pnpm binary and a stable, trial-only store.
+
+## Verified command forms
+
+For audit only. These are argument lists inside the isolated worker. Do not run them in a production shell.
+
+| Purpose | Arguments following Node and the pinned DSH entry |
+|---|---|
+| Composition only | `--profile <trial-name> --dump-default-config` |
+| Install | `plugin --profile <trial-name> add <absolute-local-tgz> --offline --ignore-scripts` |
+| Rollback | `plugin --profile <trial-name> remove @local/ue2-dsh-s01 --config.ignore-scripts=true --config.offline=true` |
+
+Linux cloud tests exercised native pnpm 12.29.0 directly and via the actual npm CLI under Node 26.15.0. Add registered only the local dependency and one trailing bundle layer. Remove restored the original configuration dump byte for byte. An early cross-process removal attempt used a different pnpm store and failed. The revised procedure keeps one trial store and checks its fingerprint together with the home tree on rollback. The only allowed store link is the pnpm projects entry pointing back to this trial. The Linux rehearsal used platform-specific path and process fixtures. Wrong receipts, repeated removal and trial drift were rejected.
+
+## Hosted Windows rehearsal
+
+[GitHub Actions, job 152428033543](https://github.com/berserkross/urgent-execution-skill/actions/runs/49511753617/job/152428033543)
+passed on [7e1b665](https://github.com/berserkross/urgent-execution-skill/commit/7e1b6656017cc7cf5d9e760fb7950222150d757d).
+The hosted Windows runner used the production script, the accepted tarball,
+Node 26.15.0, the npm rc.2 CLI, and pnpm 12.29.0 for Windows x64. The CI
+fixture supplied explicit executable paths, a synthetic production directory,
+simulated PID and child observations and simulated available memory. It did
+not exercise automatic tool discovery or the user's actual running services.
+
+An earlier Windows attempt stopped at the strict-mode parent path check.
+The corrected script tests the underlying .NET directory type. The passing
+run verified an exclusive fresh trial, add, matching installed files and
+dump, removal and restored dump, a second unique trial, refusal of wrong
+and reused receipts, refusal after file drift, and an unchanged production
+fixture. The [CI fixture](Rehearsal.ps1) is for GitHub-hosted runners only.
+Do not run it on the target machine.
+
+## Remaining boundaries
+
+Production checks compare the specified PID, process name and start time, the direct child inventory, profile names and selected root/Web configuration hashes within each run. They do not inspect command lines, prove a child process's role or freeze production activity. Natural process or file changes also cause a stop. The rollback receipt checks local consistency. Keep it private and use it only on a completed unchanged trial. A failure can leave a partial trial. Preserve it without retrying or deleting it. Windows user-machine results, actual activation and runtime behavior remain unverified.

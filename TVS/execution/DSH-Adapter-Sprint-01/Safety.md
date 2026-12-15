@@ -1,5 +1,10 @@
 # Resource and safety decision
 
+> **Sprint 01 historical record.** For the approved installation only, use the
+> [Sprint 02 G2 procedure](../DSH-Adapter-Sprint-02/README.md). The newer snapshot
+> reports 5.99 GiB available and an active production Web process. Do not run
+> the old initialization, startup or rollback instructions below.
+
 **HOLD Windows testing.** The user's read-only inspection found DSH 0.3.0-rc.2,
 an explicit production DSH_HOME, unset DSH_PROFILE and DSH_PROFILE_DIR, and no
 matching DSH or Node processes in the listing. Approximate physical RAM was

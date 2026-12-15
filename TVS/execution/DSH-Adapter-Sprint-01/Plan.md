@@ -1,5 +1,10 @@
 # UE2 DSH Adapter Sprint 01
 
+> **Sprint 01 historical record.** For the approved installation only, use the
+> [Sprint 02 G2 procedure](../DSH-Adapter-Sprint-02/README.md). The newer snapshot
+> reports 5.99 GiB available and an active production Web process. Do not run
+> the old initialization, startup or rollback instructions below.
+
 **Status:** OFFLINE ACCEPTED · WINDOWS INSTALLATION HOLD
 **Base:** `ue2/fast-track-core`  
 **Branch:** `ue2/dsh-adapter-sprint-01`  
