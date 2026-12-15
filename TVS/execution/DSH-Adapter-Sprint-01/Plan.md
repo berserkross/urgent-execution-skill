@@ -26,7 +26,7 @@ For task submission, retain the exact accepted receipt and a durable dispatch/ou
 | DSH-03 | Core bridge | Atomic ordering, isolation, restart and replay tests | Offline pass |
 | DSH-04 | Admission and delivery | Per-invocation deduplication and unknown-outcome holds. Real inbox untested. | Mock pass only |
 | DSH-05 | Windows Web lifecycle | [Disposable procedure](Installation.md). No installation, activation, browser or removal test. | HOLD |
-| DSH-06 | Independent review and handoff | [Evidence and checkpoint](Handoff.md). User confirmed independent offline acceptance. Dual-Node CI passed. | Offline accepted |
+| DSH-06 | Independent review and handoff | [ChatGPT review and test evidence](Handoff.md). Independent offline review passed. Windows installation approval pending. Dual-Node CI passed. | Offline accepted |
 
 ## Acceptance matrix
 
@@ -44,6 +44,10 @@ For task submission, retain the exact accepted receipt and a durable dispatch/ou
 12. Test bundle can be removed without changing production profile or skill installation.
 
 ## Environment and safety gates
+
+The user confirmed Node.js v26.15.0 and pnpm 12.29.0 on Windows. The cloud
+installation simulation used pnpm 11.25.0. Independent testing of pnpm 12.29.0
+in the actual DSH Windows installation workflow is still pending.
 
 - First perform read-only discovery of the actual Windows DSH executable, version, active profile, profile path, plugin rows, and available memory.
 - Never use `--from-default-profile` against an existing profile: it replaces the target profile.

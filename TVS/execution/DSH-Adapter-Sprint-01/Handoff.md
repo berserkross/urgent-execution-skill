@@ -1,6 +1,9 @@
 # Sprint 01 checkpoint · 2026-12-15 UTC
 
-**Independent offline acceptance confirmed by the user. Windows installation HOLD.**
+**Independent offline review passed. Windows installation approval pending.**
+
+ChatGPT performed the independent offline review. User sign-off remains pending.
+
 The implementation and archive are pinned at
 [7d988800aeca4ef5d230beb9c48984973f30ab1b](https://github.com/berserkross/urgent-execution-skill/commit/7d988800aeca4ef5d230beb9c48984973f30ab1b)
 on `ue2/dsh-adapter-sprint-01`. No merge to main. Start with the
@@ -37,7 +40,12 @@ profiles directory. Subsequent commands recheck the unique trial, isolated
 roots, exact profile, empty patch and production snapshot. Keep
 `UE2_TASK_PROFILE` absent at every step.
 
-The release CLI forwards plugin arguments to pnpm. On Linux, pnpm 11.25.0
+**Windows toolchain.** The user confirmed Node.js v26.15.0 and pnpm 12.29.0
+are installed locally. Independent testing of pnpm 12.29.0 in the actual
+DSH Windows installation workflow is still pending.
+
+**Cloud installation simulation.** The release CLI forwards plugin arguments
+to pnpm. On Linux, pnpm 11.25.0
 added the local archive offline with scripts disabled in a fresh synthetic
 profile and resolved its declared patch. Its `remove --ignore-scripts` failed
 with an unknown option. A fresh add/remove cycle passed with the documented
