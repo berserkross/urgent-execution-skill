@@ -6,7 +6,9 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 $tools = Join-Path $env:RUNNER_TEMP 'g2-tools\node_modules'
 $started = [datetime]::UtcNow.AddMinutes(-5)
 $pin = $started.ToFileTimeUtc()
+$trusted = '127.0.0.1,localhost,device.example.ts.net'
 $opts = @{
+  ExpectedTrustedHosts = $trusted
   ProductionStartFileTimeUtc = $pin
   DshEntry = Join-Path $tools '@deepseek-ai\dsh\lib\bin.js'
   PnpmExe = Join-Path $tools '@pnpm\exe.win32-x64\pnpm.exe'
@@ -20,12 +22,15 @@ $sentinel = Join-Path $fixture 'package.json'
 [IO.File]::WriteAllText($sentinel,'{"fixture":true}')
 $nodePath = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $expectedBin = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Documents\Codex\apps\deepseek-harness\node_modules\@deepseek-ai\dsh\lib\bin.js'
-$expectedLine = '"{0}" "{1}" web --port 3080' -f $nodePath,$expectedBin
+$shape = '"{0}" --max-old-space-size=1536 "{1}" web --no-open --port 3080 --trusted-host 127.0.0.1 --trusted-host localhost --trusted-host device.example.ts.net'
+$expectedLine = $shape -f $nodePath,$expectedBin
+$replacement = $null
 $observedMain = [pscustomobject]@{Id=33632;ProcessName='node';Path=$nodePath;StartTime=$started}
 $observedCim = [pscustomobject]@{ProcessId=33632;Name='node.exe';ExecutablePath=$nodePath;CreationDate=$started.AddTicks(-3);CommandLine=$expectedLine}
 $owner = 33632
 function Get-Process($Id) {
   if ($Id -ne 33632) { throw 'Unexpected PID' }
+  if ($replacement -and $replacement.Count) { return $replacement.Dequeue() }
   $observedMain
 }
 function Get-CimInstance($ClassName,$Filter,$Property) {
@@ -37,6 +42,60 @@ function Get-NetTCPConnection($LocalPort,$State) {
   if ($LocalPort -ne 3080 -or $State -ne 'Listen') { throw 'Unexpected socket query' }
   foreach ($id in $owner) { [pscustomobject]@{OwningProcess=$id} }
 }
+# Standalone scripts must ship exactly the same resolver and identity policy.
+$probe = Join-Path $PSScriptRoot 'Get-ProductionIdentity.ps1'
+function Identity-Region($path) {
+  $contents = [IO.File]::ReadAllText($path)
+  $begin = $contents.IndexOf('# BEGIN shared production checks')
+  $end = $contents.IndexOf('# END shared production checks')
+  if ($begin -lt 0 -or $end -le $begin) { throw 'Missing shared checks.' }
+  $contents.Substring($begin,$end-$begin)
+}
+if (!(Identity-Region $script).Equals((Identity-Region $probe))) { throw 'Identity policy drift.' }
+
+function Probe-Fingerprint {
+  # Compare only in memory. Never send environment values or paths to CI logs.
+  $vars = [Environment]::GetEnvironmentVariables()
+  foreach ($key in ($vars.Keys | Sort-Object)) { "$key=$($vars[$key])" }
+  foreach ($dir in $env:DSH_HOME,$PSScriptRoot) {
+    foreach ($file in Get-ChildItem -LiteralPath $dir -Recurse -Force) {
+      $file.FullName
+      if (!$file.PSIsContainer) { (Get-FileHash -LiteralPath $file.FullName).Hash }
+    }
+  }
+  Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('LocalApplicationData')) -Filter 'UE2-G2-*' | ForEach-Object FullName
+}
+function Check-Probe([bool]$Pass,[string]$List = $trusted) {
+  $prior = @(Probe-Fingerprint)
+  $output = [Collections.Generic.List[string]]::new()
+  $failed = $false
+  try {
+    & $probe -ExpectedTrustedHosts $List *>&1 | ForEach-Object { $output.Add([string]$_) }
+  } catch {
+    if ($_.Exception.Message -ne 'Production identity verification failed. No candidate issued.') {
+      throw 'Unexpected probe error.'
+    }
+    $failed = $true
+  }
+  if (Compare-Object $prior @(Probe-Fingerprint) -CaseSensitive) { throw 'Probe changed the fixture or environment.' }
+  if ($Pass) {
+    if ($failed -or $output.Count -ne 3 -or $output[1] -cne "Candidate ProductionStartFileTimeUtc = $pin" -or
+        ($output -match 'ts\.net|--trusted-host|--max-old|bin\.js|node\.exe')) { throw 'Unexpected probe summary.' }
+  } elseif (!$failed -or $output.Count) { throw 'Failed probe leaked output or succeeded.' }
+}
+Check-Probe $true
+Check-Probe $false '127.0.0.1,other.example.ts.net'
+Check-Probe $false '127.0.0.1,localhost,other.example.ts.net'
+Check-Probe $false ''
+$replacement = [Collections.Generic.Queue[object]]::new()
+$replacement.Enqueue($observedMain)
+$changed = $observedMain.PSObject.Copy()
+$changed.StartTime = $started.AddSeconds(1)
+$replacement.Enqueue($changed)
+Check-Probe $false
+if ($replacement.Count) { throw 'Probe did not sample twice.' }
+Write-Host '::notice title=Read-only probe::Candidate verified. Replaced PID and host mismatch rejected without output or fixture drift.'
+
 function Deny-Rollback([string]$Receipt) {
   try { & $script @opts -Rollback $Receipt }
   catch {
@@ -85,13 +144,14 @@ function Switch-FixtureLink($Type,$Destination) {
   New-Item -ItemType $Type -Path $aliasDir -Target $Destination | Out-Null
 }
 function Check-LinkedCycle {
-  $output = @(& $script -ProductionStartFileTimeUtc $pin -Bundle $bundle)
+  $output = @(& $script -ExpectedTrustedHosts $trusted -ProductionStartFileTimeUtc $pin -Bundle $bundle)
   $receipt = ($output | Where-Object { $_ -like 'Keep private*' }).Split(' ')[-1]
   if ($receipt -notmatch '^[a-f0-9]{32}\.[a-f0-9]{64}$') { throw 'No linked install receipt' }
-  $removed = @(& $script -ProductionStartFileTimeUtc $pin -Rollback $receipt)
+  $removed = @(& $script -ExpectedTrustedHosts $trusted -ProductionStartFileTimeUtc $pin -Rollback $receipt)
   if (!($removed -match '^G2 REMOVAL VERIFIED')) { throw 'Linked removal failed' }
 }
-$observedCim.CommandLine = 'node "{0}" web' -f (Join-Path $target 'lib\bin.js')
+$observedCim.CommandLine = $shape -f 'node',(Join-Path $target 'lib\bin.js')
+Check-Probe $true
 Check-LinkedCycle
 $observedCim.CommandLine = $expectedLine
 Write-Host '::notice title=Native pnpm::Discovery, install and rollback passed.'
@@ -99,6 +159,7 @@ Write-Host '::notice title=Native pnpm::Discovery, install and rollback passed.'
 # A valid alternative worker CLI must not redefine the production identity.
 $before = @(Trials)
 function Reject-Identity([string]$reason) {
+  Check-Probe $false
   Require-Denial { & $script @opts -Bundle $bundle } $reason
 }
 Require-Denial { & $script -Bundle $bundle } 'Missing previously verified'
@@ -106,8 +167,9 @@ $savedMain = $observedMain
 $observedMain = $null
 Reject-Identity 'PID identity'
 $observedMain = $savedMain
+# Only G2 has an earlier approved pin if a replacement predates both samples.
 $observedMain.StartTime = $observedCim.CreationDate = $started.AddSeconds(1)
-Reject-Identity 'PID identity'
+Require-Denial { & $script @opts -Bundle $bundle } 'PID identity'
 $observedMain.StartTime = $started
 Reject-Identity 'metadata'
 $observedCim.CreationDate = $started
@@ -124,10 +186,29 @@ Reject-Identity 'metadata'
 $observedCim.ExecutablePath = $nodePath
 $observedCim.CommandLine = $null
 Reject-Identity 'metadata'
-foreach ($wrong in 'node other.js web --port 3080', ('node "{0}" web' -f $opts.DshEntry),
-    ('node "{0}" cli' -f $expectedBin), ($expectedLine + ' --port 3080'),
-    ($expectedLine -replace '3080','3081'), ('node -e ' + $expectedLine),
-    ('"C:\unexpected\node.exe" "{0}" web' -f $expectedBin)) {
+
+$wrongLines = @(
+  $shape -f $nodePath,$opts.DshEntry
+  $shape -f 'C:\unexpected\node.exe',$expectedBin
+  $expectedLine.Replace('1536','2048')
+  $expectedLine.Replace('--max-old-space-size=1536 ','')
+  $expectedLine.Replace(' --max-old',' --inspect --max-old')
+  $expectedLine.Replace(' web ',' cli ')
+  $expectedLine.Replace('--no-open ','')
+  $expectedLine.Replace('3080','3081')
+  $expectedLine.Replace('--port 3080','--port 3080 --port 3080')
+  $expectedLine.Replace('--trusted-host localhost ','')
+  $expectedLine.Replace('localhost','127.0.0.1')
+  $expectedLine.Replace('127.0.0.1','0.0.0.0')
+  $expectedLine.Replace('device.example','different.example')
+  $expectedLine.Replace('device.example.ts.net','device.example.ts.net.invalid')
+  $expectedLine + ' --trusted-host extra.example.ts.net'
+  $expectedLine + ' --no-open'
+  $expectedLine + ' --host 127.0.0.1'
+  $expectedLine + '"'
+  'node "' + $expectedBin + '" web --port 3080'
+)
+foreach ($wrong in $wrongLines) {
   $observedCim.CommandLine = $wrong
   Reject-Identity 'Production Web (entry|command|executable) mismatch'
 }
@@ -138,6 +219,10 @@ $owner = 33632,33633
 Reject-Identity 'listener mismatch'
 $owner = 33632
 if (Compare-Object $before @(Trials)) { throw 'Identity failure created a trial.' }
+# Even an independently supplied matching wildcard cannot relax the policy.
+$observedCim.CommandLine = $expectedLine.Replace('device.example.ts.net','*.example.ts.net')
+Check-Probe $false '127.0.0.1,localhost,*.example.ts.net'
+$observedCim.CommandLine = $expectedLine
 Write-Host '::notice title=Production identity::Pinned start, image, command, entry and port checks passed. Missing and reused PID refused.'
 
 # Test the resolver without adding a test mode to the installer.
@@ -199,7 +284,7 @@ if (Compare-Object $before @(Trials)) { throw 'Unsafe preflight wrote a trial.' 
 Switch-FixtureLink SymbolicLink $target
 Check-LinkedCycle
 Switch-FixtureLink SymbolicLink (Split-Path (Split-Path $opts.DshEntry))
-Require-Denial { & $script -ProductionStartFileTimeUtc $pin -DshEntry $linkedEntry -Bundle $bundle } 'DSH rc.2 npm entry path check failed'
+Require-Denial { & $script -ExpectedTrustedHosts $trusted -ProductionStartFileTimeUtc $pin -DshEntry $linkedEntry -Bundle $bundle } 'DSH rc.2 npm entry path check failed'
 $lookalike = Join-Path $modules '.pnpm-other\@deepseek-ai+dsh@0.3.0-rc.2\node_modules\@deepseek-ai\dsh'
 New-Item -ItemType Directory -Path $lookalike | Out-Null
 Switch-FixtureLink SymbolicLink $lookalike
@@ -221,7 +306,7 @@ $incomplete = Join-Path $env:RUNNER_TEMP 'incomplete-cli'
 New-Item -ItemType Directory -Path $incomplete | Out-Null
 Copy-Item -LiteralPath $opts.DshEntry -Destination $incomplete
 $before = @(Trials)
-Require-Denial { & $script -ProductionStartFileTimeUtc $pin -DshEntry (Join-Path $incomplete 'bin.js') -PnpmExe $opts.PnpmExe -Bundle $bundle } 'G2 stopped'
+Require-Denial { & $script -ExpectedTrustedHosts $trusted -ProductionStartFileTimeUtc $pin -DshEntry (Join-Path $incomplete 'bin.js') -PnpmExe $opts.PnpmExe -Bundle $bundle } 'G2 stopped'
 $failed = @(Trials | Where-Object { $_ -notin $before })
 if ($failed.Count -ne 1) { throw 'Failed trial evidence missing.' }
 $stage = Get-Content -LiteralPath (Join-Path $failed[0] 'trial.txt') -Raw

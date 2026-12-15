@@ -7,6 +7,7 @@ param(
   [Parameter(Mandatory,ParameterSetName='Rollback')]
   [ValidatePattern('^[a-f0-9]{32}\.[a-f0-9]{64}$')][string]$Rollback,
   [long]$ProductionStartFileTimeUtc,
+  [string]$ExpectedTrustedHosts,
   [string]$DshEntry,
   [string]$PnpmExe
 )
@@ -20,6 +21,7 @@ foreach ($key in 'DSH_PROFILE','DSH_PROFILE_DIR','UE2_TASK_PROFILE','UE2_NATIVE_
   if (Test-Path "Env:$key") { throw "Stop. $key must be absent." }
 }
 
+# BEGIN shared production checks (kept identical by Windows CI)
 # Trust is anchored to the reported installation, never derived from PATH,
 # a command-line candidate, or the link target. No exception for data paths.
 $modules = [IO.Path]::Combine([Environment]::GetFolderPath('UserProfile'),
@@ -110,6 +112,104 @@ function Select-Artifact($Candidates, [string]$Digest, [string]$Label, [string]$
   }
   throw "$Label missing. Supply the verified file explicitly. Do not use a shim."
 }
+$node = Local-Path (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$dshDigest = 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce'
+$productionBin = [IO.Path]::Combine($modules,'@deepseek-ai\dsh\lib\bin.js')
+function Assert-WebCommand([string]$Command, [string]$PhysicalBin, [string]$HostList) {
+  # The operator supplies exact authorities independently. Never derive trust from argv.
+  $hosts = $HostList.Split(',')
+  $label = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+  $tail = "\A$label\.$label\.ts\.net(?::3080)?\z"
+  $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+  $tails = 0
+  foreach ($authority in $hosts) {
+    if (!$seen.Add($authority)) { throw 'Duplicate trusted host.' }
+    if ($authority -cmatch $tail) { $tails++ }
+    elseif ($authority -cnotmatch '\A(?:localhost|127\.0\.0\.1|\[::1\])(?::3080)?\z') {
+      throw 'Invalid trusted host.'
+    }
+  }
+  if ($tails -ne 1 -or $hosts.Count -lt 2) { throw 'Incomplete trusted hosts.' }
+
+  # Reject ambiguous quoting before native decoding. No approved token contains
+  # literal quotes, embedded quotes, controls or a trailing backslash.
+  if ($Command -notmatch '\A(?:"[^"\x00-\x1f]+"|[^\s"\x00-\x1f]+)(?:[ \t]+(?:"[^"\x00-\x1f]+"|[^\s"\x00-\x1f]+))*[ \t]*\z' -or
+      $Command.Contains('\"')) { throw 'Production Web command mismatch.' }
+  if (!('UE2.WindowsArgv' -as [type])) {
+    # PowerShell 7 compiles this fixed interop declaration in memory.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace UE2 {
+  public static class WindowsArgv {
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    static extern IntPtr CommandLineToArgvW(string command, out int count);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("kernel32.dll", ExactSpelling=true)]
+    static extern IntPtr LocalFree(IntPtr ptr);
+    public static string[] Parse(string command) {
+      IntPtr ptr = CommandLineToArgvW(command, out int count);
+      if (ptr == IntPtr.Zero) throw new InvalidOperationException();
+      try {
+        var values = new string[count];
+        for (int i = 0; i < count; i++)
+          values[i] = Marshal.PtrToStringUni(Marshal.ReadIntPtr(ptr, i * IntPtr.Size));
+        return values;
+      } finally { LocalFree(ptr); }
+    }
+  }
+}
+'@
+  }
+  $tokens = [UE2.WindowsArgv]::Parse($Command)
+  if ($tokens.Length -ne (7 + 2 * $hosts.Count)) { throw 'Production Web command mismatch.' }
+  if (![string]::Equals($tokens[0],'node',[StringComparison]::OrdinalIgnoreCase) -and
+      ![string]::Equals($tokens[0],'node.exe',[StringComparison]::OrdinalIgnoreCase) -and
+      ![string]::Equals($tokens[0],$node,[StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Production Web executable mismatch.'
+  }
+  if (!$tokens[2].Equals($productionBin) -and !$tokens[2].Equals($PhysicalBin)) {
+    throw 'Production Web entry mismatch.'
+  }
+  $expected = @($tokens[0],'--max-old-space-size=1536',$tokens[2],'web','--no-open','--port','3080')
+  foreach ($authority in $hosts) { $expected += '--trusted-host',$authority }
+  for ($i = 0; $i -lt $expected.Count; $i++) {
+    if (!$tokens[$i].Equals($expected[$i])) { throw 'Production Web command mismatch.' }
+  }
+}
+function Read-ProductionIdentity([long]$RequiredStart, [string]$HostList) {
+  # Bind both observations to the approved process instance, independent of child churn.
+  $main = Get-Process -Id 33632 -ErrorAction Stop
+  $rows = @(Get-CimInstance Win32_Process -Filter 'ProcessId=33632' -Property ProcessId,Name,ExecutablePath,CreationDate,CommandLine -ErrorAction Stop)
+  if (!$main -or $main.Id -ne 33632 -or $main.ProcessName -ne 'node' -or
+      ![string]::Equals($main.Path,$node,[StringComparison]::OrdinalIgnoreCase) -or
+      !$main.StartTime -or
+      $rows.Count -ne 1) { throw 'Production PID identity mismatch.' }
+  $startTime = $main.StartTime.ToFileTimeUtc()
+  if ($startTime -le 0 -or ($RequiredStart -ne 0 -and $startTime -ne $RequiredStart)) {
+    throw 'Production PID identity mismatch.'
+  }
+  $image = $rows[0]
+  # CIM timestamps have microsecond precision. Get-Process must match the exact FILETIME.
+  if ($image.ProcessId -ne 33632 -or $image.Name -ne 'node.exe' -or
+      ![string]::Equals($image.ExecutablePath,$node,[StringComparison]::OrdinalIgnoreCase) -or
+      !$image.CreationDate -or [Math]::Abs($image.CreationDate.ToFileTimeUtc() - $startTime) -ge 10 -or
+      [string]::IsNullOrWhiteSpace($image.CommandLine)) { throw 'Production process metadata mismatch.' }
+
+  $physicalBin = Select-Artifact $productionBin $dshDigest 'DSH rc.2 npm entry' 'DSH'
+  Assert-WebCommand $image.CommandLine $physicalBin $HostList
+  $listeners = @(Get-NetTCPConnection -LocalPort 3080 -State Listen -ErrorAction Stop)
+  if (!$listeners.Count -or @($listeners | Where-Object { $_.OwningProcess -ne 33632 }).Count) {
+    throw 'Production Web listener mismatch.'
+  }
+  $lineHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::Unicode.GetBytes($image.CommandLine)))
+  [pscustomobject]@{
+    Start = $startTime
+    Snapshot = "33632:node:$($startTime):$($node):$($physicalBin):$lineHash"
+  }
+}
+# END shared production checks
 $prod = Local-Path $env:DSH_HOME
 $web = Local-Path (Join-Path $prod 'profiles\web')
 $base = Local-Path ([Environment]::GetFolderPath('LocalApplicationData'))
@@ -121,42 +221,8 @@ foreach ($protected in $prod,$agents) {
   }
 }
 if ($ProductionStartFileTimeUtc -le 0) { throw 'Missing previously verified production start time.' }
-$node = Local-Path (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-$dshDigest = 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce'
-$productionBin = [IO.Path]::Combine($modules,'@deepseek-ai\dsh\lib\bin.js')
 function Get-ProductionState {
-  # Bind both observations to the approved process instance, independent of child churn.
-  $main = Get-Process -Id 33632 -ErrorAction Stop
-  $rows = @(Get-CimInstance Win32_Process -Filter 'ProcessId=33632' -Property ProcessId,Name,ExecutablePath,CreationDate,CommandLine -ErrorAction Stop)
-  if (!$main -or $main.Id -ne 33632 -or $main.ProcessName -ne 'node' -or
-      ![string]::Equals($main.Path,$node,[StringComparison]::OrdinalIgnoreCase) -or
-      !$main.StartTime -or $main.StartTime.ToFileTimeUtc() -ne $ProductionStartFileTimeUtc -or
-      $rows.Count -ne 1) { throw 'Production PID identity mismatch.' }
-  $image = $rows[0]
-  # CIM timestamps have microsecond precision. Get-Process must match the exact FILETIME.
-  if ($image.ProcessId -ne 33632 -or $image.Name -ne 'node.exe' -or
-      ![string]::Equals($image.ExecutablePath,$node,[StringComparison]::OrdinalIgnoreCase) -or
-      !$image.CreationDate -or [Math]::Abs($image.CreationDate.ToFileTimeUtc() - $ProductionStartFileTimeUtc) -ge 10 -or
-      [string]::IsNullOrWhiteSpace($image.CommandLine)) { throw 'Production process metadata mismatch.' }
-
-  # Only whole, optionally quoted tokens. Never execute or print the command line.
-  $token = '(?:"([^"\r\n]+)"|([^\s"]+))'
-  $line = [regex]::Match($image.CommandLine, '\A' + $token + '[ \t]+' + $token +
-    '[ \t]+(?:web|"web")(?:[ \t]+(?:--port[ \t]+3080|--port=3080))?[ \t]*\z')
-  if (!$line.Success) { throw 'Production Web command mismatch.' }
-  $exe = $line.Groups[1].Value + $line.Groups[2].Value
-  $bin = $line.Groups[3].Value + $line.Groups[4].Value
-  if ($exe -notin 'node','node.exe' -and ![string]::Equals($exe,$node,[StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Production Web executable mismatch.'
-  }
-  $physicalBin = Select-Artifact $productionBin $dshDigest 'DSH rc.2 npm entry' 'DSH'
-  if ($bin -cnotin $productionBin,$physicalBin) { throw 'Production Web entry mismatch.' }
-  $listeners = @(Get-NetTCPConnection -LocalPort 3080 -State Listen -ErrorAction Stop)
-  if (!$listeners.Count -or @($listeners | Where-Object { $_.OwningProcess -ne 33632 }).Count) {
-    throw 'Production Web listener mismatch.'
-  }
-  $lineHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::Unicode.GetBytes($image.CommandLine)))
-  "$($main.Id):$($main.ProcessName):$($main.StartTime.ToFileTimeUtc()):$($node):$($physicalBin):$lineHash"
+  (Read-ProductionIdentity $ProductionStartFileTimeUtc $ExpectedTrustedHosts).Snapshot
   foreach ($entry in Get-ChildItem -Force -LiteralPath (Join-Path $prod 'profiles') | Sort-Object Name) {
     if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Profile redirect refused.' }
     $entry.Name
