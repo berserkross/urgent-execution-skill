@@ -1,0 +1,320 @@
+#requires -Version 7.4
+# Run from a private PowerShell 7 session. No Web boot, activation or task mode.
+[CmdletBinding(DefaultParameterSetName='Install')]
+param(
+  [Parameter(ParameterSetName='Install')]
+  [string]$Bundle = (Join-Path $PSScriptRoot 'ue2-dsh-s01.tgz'),
+  [Parameter(Mandatory,ParameterSetName='Rollback')]
+  [ValidatePattern('^[a-f0-9]{32}\.[a-f0-9]{64}$')][string]$Rollback,
+  [string]$DshEntry,
+  [string]$PnpmExe
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+if (!$IsWindows -or [Environment]::OSVersion.Version.Build -lt 22000 -or
+    [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+  throw 'Requires Windows 11 x64.'
+}
+foreach ($key in 'DSH_PROFILE','DSH_PROFILE_DIR','UE2_TASK_PROFILE','UE2_NATIVE_PROFILE') {
+  if (Test-Path "Env:$key") { throw "Stop. $key must be absent." }
+}
+
+function Local-Path([string]$Value) {
+  if ($Value -notmatch '^[A-Za-z]:[\\/]' -or $Value.Substring(2).Contains(':')) {
+    throw 'Expected a local absolute path.'
+  }
+  $item = Get-Item -LiteralPath $Value -Force
+  $full = $item.FullName
+  if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($full)).DriveType -ne 'Fixed') {
+    throw 'Expected a fixed local disk.'
+  }
+  while ($null -ne $item) {
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Path redirect refused.' }
+    $item = if ($item.PSIsContainer) { $item.Parent } else { $item.Directory }
+  }
+  return $full
+}
+function Select-Artifact($Candidates, [string]$Digest, [string]$Label) {
+  foreach ($candidate in $Candidates) {
+    if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+      $file = Local-Path $candidate
+      if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $Digest) { return $file }
+    }
+  }
+  throw "$Label missing or wrong digest. Supply the verified file explicitly. Do not use a shim."
+}
+$prod = Local-Path $env:DSH_HOME
+$web = Local-Path (Join-Path $prod 'profiles\web')
+$base = Local-Path ([Environment]::GetFolderPath('LocalApplicationData'))
+$agents = if ($env:DSH_AGENTS_HOME) { $env:DSH_AGENTS_HOME } else { Join-Path $HOME '.agents' }
+foreach ($protected in $prod,$agents) {
+  if (![IO.Path]::IsPathFullyQualified($protected) -or
+      ($base + '\').StartsWith(([IO.Path]::GetFullPath($protected).TrimEnd('\') + '\'),[StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Unsafe trial parent.'
+  }
+}
+function Get-ProductionState {
+  $main = Get-Process -Id 33632
+  if ($main.ProcessName -notin 'node','dsh') { throw 'Production PID identity mismatch.' }
+  "$($main.Id):$($main.ProcessName):$($main.StartTime.ToFileTimeUtc())"
+  $children = @(Get-CimInstance Win32_Process -Filter 'ParentProcessId=33632' -Property ProcessId,CreationDate,Name |
+    Sort-Object ProcessId)
+  if (!$children.Count) { throw 'Expected production child process missing.' }
+  foreach ($child in $children) { "$($child.ProcessId):$($child.Name):$($child.CreationDate)" }
+  foreach ($entry in Get-ChildItem -Force -LiteralPath (Join-Path $prod 'profiles') | Sort-Object Name) {
+    if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Profile redirect refused.' }
+    $entry.Name
+  }
+  foreach ($dir in $prod,$web) {
+    foreach ($leaf in 'package.json','cordis.patch.yml','pnpm-lock.yaml','pnpm-workspace.yaml') {
+      $file = Join-Path $dir $leaf
+      if (Test-Path -LiteralPath $file) {
+        $sha = (Get-FileHash -LiteralPath (Local-Path $file) -Algorithm SHA256).Hash
+        "$leaf $sha"
+      } elseif ($dir -eq $web -and $leaf -eq 'package.json') { throw 'Production Web manifest missing.' }
+    }
+  }
+}
+$before = @(Get-ProductionState)
+if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory * 1KB -lt 2.5GB) { throw 'Memory gate closed.' }
+$node = Local-Path (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$tools = @(Get-Command dsh.cmd,dsh.exe,pnpm.cmd,pnpm.exe -All -CommandType Application -ErrorAction SilentlyContinue |
+  ForEach-Object { Split-Path -Parent $_.Source } | Sort-Object -Unique)
+$entries = if ($DshEntry) { $DshEntry } else {
+  foreach ($dir in $tools) { Join-Path $dir 'node_modules\@deepseek-ai\dsh\lib\bin.js' }
+}
+$pmFiles = if ($PnpmExe) { $PnpmExe } else {
+  foreach ($dir in $tools) {
+    foreach ($suffix in 'pnpm.exe','node_modules\@pnpm\exe.win32-x64\pnpm.exe',
+        'node_modules\pnpm\node_modules\@pnpm\exe.win32-x64\pnpm.exe','node_modules\pnpm\pnpm.exe') {
+      Join-Path $dir $suffix
+    }
+  }
+}
+$entry = Select-Artifact $entries 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce' 'DSH rc.2 npm entry'
+$pm = Select-Artifact $pmFiles '1ffb0d9c8257f30465125d9ebe25cb81b1a12f7e88aa37f53596428a8e3fc300' 'pnpm 12.29.0 x64'
+$mode = $PSCmdlet.ParameterSetName
+$inputFile = if ($mode -eq 'Install') { Local-Path $Bundle } else { $Rollback }
+$system = [Environment]::SystemDirectory
+$start = [Diagnostics.ProcessStartInfo]::new($node)
+$start.UseShellExecute = $false
+$start.WorkingDirectory = $base
+$start.RedirectStandardInput = $true
+$start.StandardInputEncoding = [Text.UTF8Encoding]::new($false)
+$start.RedirectStandardOutput = $true
+$start.RedirectStandardError = $true
+$start.Environment.Clear()
+$start.Environment['SystemRoot'] = Split-Path $system
+$start.Environment['WINDIR'] = Split-Path $system
+$start.Environment['PATH'] = $system
+$start.Environment['PATHEXT'] = '.EXE;.COM;.CMD;.BAT'
+$start.Environment['ComSpec'] = Join-Path $system 'cmd.exe'
+foreach ($arg in '--input-type=commonjs','-',$mode,$inputFile,$entry,$pm,$base,$prod,$agents) {
+  $start.ArgumentList.Add($arg)
+}
+# Use Node's native argument arrays and the installed rc.2 resolver. No shell evaluation.
+$worker = @'
+const fs = require('node:fs')
+const path = require('node:path')
+const crypto = require('node:crypto')
+const {spawnSync} = require('node:child_process')
+const {createRequire} = require('node:module')
+const {join,resolve} = path
+const [mode,input,cli,pm,base,production,agents] = process.argv.slice(2)
+const check = (condition,reason) => { if (!condition) throw Error(reason) }
+const hash = data => crypto.createHash('sha256').update(data).digest('hex')
+const digest = file => hash(fs.readFileSync(file))
+const expected = '41a9952969b63d878073016fad29bb0c2d75a22fa1dc11925812c3bc7bcd5eaf'
+const exact = (a,b) => JSON.stringify(a) === JSON.stringify(b)
+const list = dir => fs.readdirSync(dir).sort()
+const ver = '0.3.0-rc.2'
+const pkg = '@local/ue2-dsh-s01'
+const web = ['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']
+const install = mode === 'Install'
+const id = install ? crypto.randomBytes(16).toString('hex') : input.split('.')[0]
+check(process.version==='v26.15.0' && (install || mode==='Rollback'), 'toolchain')
+check(/^[0-9a-f]{32}$/.test(id), 'invalid receipt')
+const root = join(base,'UE2-G2-'+id)
+const archive = join(root,'ue2-dsh-s01.tgz')
+const readJSON = file => JSON.parse(fs.readFileSync(file,'utf8'))
+function plain(p,dir) {
+  const st=fs.lstatSync(p)
+  check((dir ? st.isDirectory() : st.isFile()) && fs.realpathSync.native(p)===resolve(p),'redirect')
+}
+function fingerprint(dir,project) {
+  plain(dir,true)
+  return hash(JSON.stringify(list(dir).map(name=>{
+    const p=join(dir,name)
+    const st=fs.lstatSync(p)
+    if(st.isSymbolicLink() && project && dir===join(pmHome,'store','v11','projects')){
+      check(fs.realpathSync.native(p)===project,'unexpected pnpm project link')
+      return [name,'project',project]
+    }
+    if(st.isDirectory()) return [name,'dir',fingerprint(p,project)]
+    plain(p,false)
+    return [name,'file',digest(p)]
+  })))
+}
+for (const dir of [production,agents]) {
+  const rel=path.relative(resolve(dir),root)
+  check(rel.startsWith('..'+path.sep) || path.isAbsolute(rel),'protected root')
+}
+for(let p=base;;p=path.dirname(p)){
+  const git=join(p,'.git')
+  if(fs.existsSync(git) && (!fs.lstatSync(git).isDirectory() || list(git).length)) throw Error('Git worktree')
+  if(path.dirname(p)===p)break
+}
+const marker = join(root,'trial.txt')
+const pmHome = join(root,'pnpm')
+const receipt = n => id+'.'+hash(fingerprint(join(root,n))+fingerprint(pmHome,join(root,n,'profiles',n)))
+let name
+if(install){
+  check(digest(input)===expected,'archive SHA-256')
+  fs.mkdirSync(root)
+  fs.mkdirSync(pmHome)
+  fs.copyFileSync(input,archive,fs.constants.COPYFILE_EXCL)
+} else {
+  plain(root,true)
+  plain(marker,false)
+  name=fs.readFileSync(marker,'utf8')
+  check(/^ue2-s01-[0-9a-f]{16}$/.test(name) && input===receipt(name),'rollback receipt or trial drift')
+}
+plain(archive,false)
+check(digest(archive)===expected,'trial archive')
+const run = fs.mkdtempSync(join(root,'run-'))
+const scratch = key => {const p=join(run,key);fs.mkdirSync(p);return p}
+const bin=scratch('bin'), user=scratch('user'), temp=scratch('tmp')
+const exe=join(bin,'pnpm.exe')
+fs.copyFileSync(pm,exe,fs.constants.COPYFILE_EXCL)
+check(digest(exe)===digest(pm),'pnpm copy')
+const system=process.env.PATH
+Object.assign(process.env,{
+  PATH:bin+path.delimiter+system, HOME:user, USERPROFILE:user, APPDATA:scratch('roaming'),
+  LOCALAPPDATA:scratch('local'), TEMP:temp, TMP:temp, PNPM_HOME:pmHome,
+  XDG_CONFIG_HOME:scratch('config'), XDG_CACHE_HOME:scratch('cache'), XDG_DATA_HOME:scratch('data'),
+  DSH_TELEMETRY_DISABLED:'1', PNPM_CONFIG_OFFLINE:'true', PNPM_CONFIG_IGNORE_SCRIPTS:'true',
+  PNPM_CONFIG_IGNORE_PNPMFILE:'true', NO_COLOR:'1'
+})
+check(!Object.keys(process.env).some(k=>/^UE2_|^DSH_PROFILE/i.test(k)),'unexpected environment')
+function invoke(file,args,cwd,step) {
+  const r=spawnSync(file,args,{cwd,shell:false,windowsHide:true,encoding:'utf8',
+    stdio:['ignore','pipe','pipe'],maxBuffer:8*1024*1024})
+  check(!r.error && r.status===0 && !r.stderr.trim() &&
+    !/(^|\s)(warn(ing)?|error|ignored build scripts)\b/im.test(r.stdout),step)
+  return r.stdout.replace(/\r\n/g,'\n').trimEnd()
+}
+check(invoke(exe,['--version'],run,'pnpm version')==='12.29.0','pnpm version')
+const unpack=scratch('unpack')
+invoke(join(system,'tar.exe'),['-xzf',archive,'-C',unpack],run,'extract')
+const source=join(unpack,'package')
+if(install){
+  name=invoke(process.execPath,[join(source,'stage.mjs'),root],run,'stage')
+  check(/^ue2-s01-[0-9a-f]{16}$/.test(name),'stage name')
+  fs.writeFileSync(marker,name,{flag:'wx'})
+}
+check(!list(join(production,'profiles')).some(x=>x.toLowerCase()===name),'production collision')
+const home=join(root,name), profiles=join(home,'profiles'), dir=join(profiles,name)
+const work=join(home,'work'), manifest=join(dir,'package.json')
+const patch=join(dir,'cordis.patch.yml'), state=join(home,'state','admission.sqlite')
+const moduleDir=join(dir,'node_modules',pkg)
+const ledger=digest(state)
+check(fs.statSync(state).size>0 && fs.statSync(state).nlink===1,'invalid ledger')
+process.env.DSH_HOME=home
+process.env.DSH_AGENTS_HOME=join(home,'agents')
+process.chdir(work)
+for(const [file,sha] of Object.entries({
+  'bin-W6I3O0EG.js':'2bd4d727edb90f1cd333a524685292ef1c7a874986bbd0543deb984e3d0d7002',
+  'plugin-Faq1Np55.js':'ed6269544dfee139ba8e4f653ae06b68401a0b0066fb2bd650fcf08bd9e77018',
+  'profile-boot-CNviJeja.js':'7c882bae3a49075290d18406abaad00e1a4ac8c4225c610db4028d51aada4a81'
+})) check(digest(join(path.dirname(cli),file))===sha,'rc.2 CLI mismatch')
+const use=createRequire(cli)
+for(const [spec,sha] of [
+  ['@deepseek-ai/dsh-app-boot','97f6fdd5beb6eaa9765ed113c090ce3385f23e0891748ea167237cd9799efbfe'],
+  ['@deepseek-ai/dsh-home-paths','eb8d2b6b458f5bf578b8252dc75e0ac695504cdb40b6a1ccfe4353fb14e3833f'],
+  ['@deepseek-ai/dsh-official-bundles','b2e24f93a3b30f88cab11e77310c938b9d78cece253090b21c6d37fe6dd6afb1'],
+  ['@deepseek-ai/dsh-plugin-manager/operations','323d44253a48103e889360204f4a37cc03846c3a6a9b56057fc2d11b2986b545']
+]) check(digest(use.resolve(spec))===sha,'rc.2 dependency mismatch')
+const boot=use('@deepseek-ai/dsh-app-boot')
+const paths=use('@deepseek-ai/dsh-home-paths')
+const template=use('@deepseek-ai/dsh-official-bundles').PROFILE_TEMPLATES.web.bundles
+function guard(){
+  for(const p of [root,home,work,process.env.DSH_AGENTS_HOME,join(home,'state')])plain(p,true)
+  check(paths.resolveDshHome()===home && paths.resolveAgentsHome()===join(home,'agents') &&
+    boot.resolveProfileDir(name)===dir && exact(template,web),'home or template')
+  check(fs.readFileSync(join(home,'ue2-stage'),'utf8')===name && ledger===digest(state),'stage drift')
+  check(list(work).length===0 && !list(join(home,'agents')).length &&
+    list(home).every(x=>['agents','profiles','state','ue2-stage','work'].includes(x)), 'unexpected home content')
+}
+guard()
+check(invoke(process.execPath,[cli,'--version'],work,'DSH version')===ver,'DSH mismatch')
+if(install){
+  guard()
+  // No CLI replacement option. Both mkdir calls must win exclusive creation.
+  fs.mkdirSync(profiles)
+  fs.mkdirSync(dir)
+  boot.initProfile(dir,template)
+  const backup=scratch('before-add')
+  for(const file of ['package.json','cordis.patch.yml','pnpm-workspace.yaml'])
+    fs.copyFileSync(join(dir,file),join(backup,file),fs.constants.COPYFILE_EXCL)
+}
+const patchHash=digest(patch), workspace=join(dir,'pnpm-workspace.yaml'), workspaceHash=digest(workspace)
+function verify(added) {
+  guard()
+  plain(profiles,true)
+  plain(dir,true)
+  check(exact(list(profiles),[name]),'another profile')
+  for(const file of [patch,manifest,workspace])plain(file,false)
+  check(digest(patch)===patchHash && digest(workspace)===workspaceHash &&
+    fs.readFileSync(patch,'utf8').replace(/^#.*$/gm,'').trim()==='[]','unexpected patch or workspace')
+  const m=readJSON(manifest)
+  check(m.name==='dsh-profile-'+name && m.private===true && exact(m.dsh.profile.bundles,added?[...web,pkg]:web) &&
+    exact(Object.keys(m.dependencies||{}),added?[pkg]:[]) && !m.scripts && !m.devDependencies &&
+    !m.optionalDependencies && !m.peerDependencies,'manifest mismatch')
+  if(added){
+    check(m.dependencies[pkg].startsWith('file:') && fingerprint(moduleDir)===fingerprint(source),'package drift')
+  } else check(!fs.existsSync(moduleDir),'package still present')
+}
+function dump(added){
+  verify(added)
+  const result=invoke(process.execPath,[cli,'--profile',name,'--dump-default-config'],work,'dump')
+  check(result.includes('# == '+web[0]) && result.includes(web[1]),'missing Web layers')
+  verify(added)
+  return result
+}
+const extra="\n# == @local/ue2-dsh-s01\n- id: ue2-dsh-s01\n  name: '@local/ue2-dsh-s01'"
+const initial=dump(!install)
+const baseline=install?initial:initial.slice(0,-extra.length)
+check(!baseline.includes('ue2-dsh-s01') && (install || initial===baseline+extra),'unexpected initial composition')
+check(digest(archive)===expected,'archive drift')
+verify(!install)
+const args=install ? ['add',archive,'--offline','--ignore-scripts'] :
+  ['remove',pkg,'--config.ignore-scripts=true','--config.offline=true']
+invoke(process.execPath,[cli,'plugin','--profile',name,...args],work,'plugin '+args[0])
+const final=dump(install)
+check(final===(install?baseline+extra:baseline),'unexpected composition change')
+console.log(JSON.stringify({name,root,action:args[0],receipt:install?receipt(name):null}))
+'@
+$proc = [Diagnostics.Process]::Start($start)
+try {
+  $out = $proc.StandardOutput.ReadToEndAsync()
+  $err = $proc.StandardError.ReadToEndAsync()
+  $proc.StandardInput.Write($worker)
+  $proc.StandardInput.Close()
+  $proc.WaitForExit()
+  if ($proc.ExitCode -ne 0 -or $err.Result) {
+    $detail = ($err.Result -split '\r?\n' | Where-Object { $_ -match '^Error: [a-zA-Z0-9 ._-]+$' } | Select-Object -First 1)
+    throw "G2 stopped. $detail Leave any new directory offline. No retry or replacement."
+  }
+  $result = $out.Result | ConvertFrom-Json
+} finally {
+  $proc.Dispose()
+  if (Compare-Object $before @(Get-ProductionState)) { throw 'Production snapshot changed. Stop and investigate.' }
+}
+if ($result.action -eq 'add') {
+  Write-Output "G2 INSTALL VERIFIED. Profile $($result.name). No Web boot."
+  Write-Output "Keep private for rollback: $($result.receipt)"
+} else {
+  Write-Output "G2 REMOVAL VERIFIED. Profile $($result.name). Trial retained."
+}
+Write-Output "Trial directory: $($result.root)"
+Write-Output 'Production process and configuration checks passed.'

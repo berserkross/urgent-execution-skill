@@ -1,0 +1,30 @@
+name: G2 disposable CLI rehearsal
+on:
+  push:
+    branches: [ue2/dsh-adapter-sprint-01]
+    paths:
+      - '.github/workflows/ue2-g2.yml'
+      - 'TVS/execution/DSH-Adapter-Sprint-02/*.ps1'
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.15.0'
+      - name: Prepare pinned CLI and native package manager on hosted runner
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'g2-tools'
+          New-Item -ItemType Directory -Path $tools | Out-Null
+          npm.cmd install --prefix $tools --ignore-scripts --no-audit --no-fund '@deepseek-ai/dsh@0.3.0-rc.2' '@pnpm/exe.win32-x64@12.29.0'
+          if ($LASTEXITCODE) { throw 'Tool preparation failed' }
+      - name: Exercise boot-free installation, denial cases and rollback
+        shell: pwsh
+        run: ./TVS/execution/DSH-Adapter-Sprint-02/Rehearsal.ps1
