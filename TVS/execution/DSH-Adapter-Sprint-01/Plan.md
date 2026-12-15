@@ -1,6 +1,6 @@
 # UE2 DSH Adapter Sprint 01
 
-**Status:** OFFLINE PACKAGE DELIVERED · WINDOWS HOLD · REVIEW PENDING
+**Status:** OFFLINE ACCEPTED · WINDOWS INSTALLATION HOLD
 **Base:** `ue2/fast-track-core`  
 **Branch:** `ue2/dsh-adapter-sprint-01`  
 **Authorization:** isolated development and testing only. Production profile, production plugin state, credentials, model routing, and formal experiment API budgets are out of scope.
@@ -26,7 +26,7 @@ For task submission, retain the exact accepted receipt and a durable dispatch/ou
 | DSH-03 | Core bridge | Atomic ordering, isolation, restart and replay tests | Offline pass |
 | DSH-04 | Admission and delivery | Per-invocation deduplication and unknown-outcome holds. Real inbox untested. | Mock pass only |
 | DSH-05 | Windows Web lifecycle | [Disposable procedure](Installation.md). No installation, activation, browser or removal test. | HOLD |
-| DSH-06 | Independent review and handoff | [Evidence and checkpoint](Handoff.md). Independent review outstanding. | Handoff ready |
+| DSH-06 | Independent review and handoff | [Evidence and checkpoint](Handoff.md). User confirmed independent offline acceptance. Dual-Node CI passed. | Offline accepted |
 
 ## Acceptance matrix
 
