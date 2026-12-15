@@ -89,6 +89,15 @@ export class CoreStore {
     return initial
   }
 
+  /** Atomically create an empty scope if absent, without resetting existing state. */
+  ensure(key: Key): State {
+    const scope = scopeOf(key)
+    return this.#write(() => {
+      this.#sql.run`INSERT INTO sessions(scope) VALUES (${scope}) ON CONFLICT(scope) DO NOTHING`
+      return this.resume(key)
+    })
+  }
+
   fork(parent: Key, session: string): Key {
     this.resume(parent)
     const child = {...parent, session}
@@ -134,6 +143,35 @@ export class CoreStore {
       if (result.intent) {
         this.#sql.run`INSERT INTO tasks(scope,id) VALUES (${scope},${id})`
         // Immutable edges to already existing tasks only. FKs + no self-edge imply a DAG.
+        for (const parent of dependsOn)
+          this.#sql.run`INSERT INTO edges(scope,child,parent) VALUES (${scope},${id},${handle(parent)})`
+      }
+      return result
+    })
+  }
+
+  /**
+   * Assign the next contiguous Core-local order inside the same write transaction.
+   * Use this at hosts whose own event sequence includes unrelated event kinds.
+   */
+  receiveNext(key: Key, input: Omit<Input, 'order'>, dependsOn: readonly string[] = []): Result {
+    const scope = scopeOf(key)
+    if (scopeOf(input.key) !== scope) throw new Error('wrong session')
+    if (input.accepted !== true) return {status:'rejected',state:this.resume(key),intent:null}
+    return this.#write(() => {
+      const state = this.resume(key)
+      const sequenced = {...input, order:state.lastOrder+1}
+      const id = handle(sequenced.id)
+      const seen = this.#sql.get`SELECT 1 FROM events WHERE scope=${scope} AND id=${id}`
+      const result = transition(state,sequenced,Boolean(seen))
+      if (result.status !== 'committed') return result
+      const {mode, revision, lastOrder, lastControl} = result.state
+      this.#sql.run`INSERT INTO events(scope,id,lastOrder,mode,revision,lastControl)
+        VALUES (${scope},${id},${lastOrder},${mode},${revision},${lastControl})`
+      if (!Array.isArray(dependsOn) || (!result.intent && dependsOn.length))
+        throw new Error('invalid dependencies')
+      if (result.intent) {
+        this.#sql.run`INSERT INTO tasks(scope,id) VALUES (${scope},${id})`
         for (const parent of dependsOn)
           this.#sql.run`INSERT INTO edges(scope,child,parent) VALUES (${scope},${id},${handle(parent)})`
       }
