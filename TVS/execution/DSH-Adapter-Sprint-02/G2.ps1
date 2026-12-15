@@ -30,7 +30,7 @@ function Local-Path([string]$Value) {
   }
   while ($null -ne $item) {
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Path redirect refused.' }
-    $item = if ($item.PSIsContainer) { $item.Parent } else { $item.Directory }
+    $item = if ($item -is [IO.DirectoryInfo]) { $item.Parent } else { $item.Directory }
   }
   return $full
 }
