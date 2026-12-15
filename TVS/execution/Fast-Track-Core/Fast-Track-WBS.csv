@@ -1,0 +1,8 @@
+ID,工作包,状态,测试或证据,范围,剩余事项
+FT01,验收矩阵,PASS,Test-Matrix.md,先于实现提交 c8b7b2e,等待独立复核
+FT02,首行解析与状态机,PASS,C01–C04,四口令与来源过滤及 62 个对照向量,真实原文及身份由宿主证明
+FT03,持久化顺序去重与隔离,PASS,C05–C08,SQLite 临时库及进程竞争,宿主有序事件映射待验证
+FT04,任务账本及恢复,PASS,C09–C11,依赖就绪与授权领取及版本检查,外部副作用对账和执行器未实现
+FT05,DSH 接口与模拟,PASS_SIMULATED,C12,合成接纳和拒绝及掉线重投,未开发或运行真实 Adapter
+FT06,回归与微基准,PASS,offline-results.txt,本地 Linux 及 GitHub 离线测试,无端到端性能结论
+FT07,技术交接,READY_FOR_REVIEW,Results.md,开发分支交付,用户及独立审查者验收

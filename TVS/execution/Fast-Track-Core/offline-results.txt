@@ -1,0 +1,76 @@
+2026-12-15T01:44:07+00:00 UTC
+944bc0a0609fc5c7152782888b177bc6ac50cff6
+
+$ node --test --test-reporter=spec tests/core/adapter.test.mts tests/core/control.test.mts tests/core/store.test.mts
+✔ C12 simulated DSH acceptance, drop, redelivery, fork and local control (10.957195ms)
+✔ C12 all four standalone controls generate no dispatch (3.719709ms)
+✔ C01 exact control grammar and lossless body (5.341418ms)
+✔ C02 no approximate controls (0.891997ms)
+✔ C03 state revisions, empty controls and attachments (9.583322ms)
+✔ C04 only attested and accepted input can control (3.940867ms)
+✔ C05 duplicate IDs survive renumbering, gaps never consume order (2.138581ms)
+✔ C06 scope, fork and malformed events (3.828665ms)
+✔ C07 durable resume, new generation, unknown scope, replay after OFF (32.105705ms)
+✔ C07 reject foreign DB, schema drift and inconsistent snapshot (29.491467ms)
+✔ C08 two processes compete for the same receipt and claim (181.142334ms)
+✔ C08 rollback covers mode, event ID, task and partial edges (2.082124ms)
+✔ C09 DAG joins, failed parent, missing, repeated and cyclic edges (3.668187ms)
+✔ C10 claim requires grant, checkpoint owner and version, OFF keeps work (2.81226ms)
+✔ C11 interrupted work stays blocked until reconciled, no payload persisted (17.026114ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 537.114061
+exit 0
+
+$ python -B tests/core/compat.py
+C01/C02 legacy guide compatibility: 62 vectors passed
+exit 0
+
+$ node native/core/demo.mts
+new { mode: 'OFF', revision: 0, lastOrder: -1, lastControl: null }
+preview { mode: 'ON', body: 'inspect' }
+rejected rejected
+accepted {
+  status: 'committed',
+  state: { mode: 'ON', revision: 1, lastOrder: 0, lastControl: 'first' },
+  intent: { id: 'first', body: 'inspect', attachments: [] }
+}
+replay duplicate
+fork OFF parent ON
+after OFF OFF running
+checkpoint [Object: null prototype] {
+  scope: '["mock","demo","parent",0]',
+  id: 'first',
+  status: 'paused',
+  owner: 'demo-worker',
+  version: 2,
+  checkpoint: 'step-1'
+}
+final [Object: null prototype] {
+  scope: '["mock","demo","parent",0]',
+  id: 'first',
+  status: 'succeeded',
+  owner: 'demo-worker',
+  version: 4,
+  checkpoint: 'demo-result'
+}
+exit 0
+
+$ node native/core/bench.mts
+Node v24.22.3 linux x64 SQLite 3.54.1
+5 warm-up + 40 measured batches, microseconds/op, nearest-rank batch means
+case	batch	measured	p50_us	p95_us
+parse	5000	200000	0.118	0.306
+toggle_memory	100	4000	25.819	33.523
+duplicate	100	4000	19.401	30.166
+resume_hot	100	4000	16.075	27.211
+task_cycle	20	800	152.273	221.181
+toggle_file	5	200	1542.435	2345.641
+reopen_file	1	40	219.554	292.747
+exit 0
+2026-12-15T01:44:09+00:00 UTC
