@@ -19,29 +19,95 @@ foreach ($key in 'DSH_PROFILE','DSH_PROFILE_DIR','UE2_TASK_PROFILE','UE2_NATIVE_
   if (Test-Path "Env:$key") { throw "Stop. $key must be absent." }
 }
 
-function Local-Path([string]$Value) {
-  if ($Value -notmatch '^[A-Za-z]:[\\/]' -or $Value.Substring(2).Contains(':')) {
-    throw 'Expected a local absolute path.'
+# Trust is anchored to the reported installation, never derived from PATH,
+# a command-line candidate, or the link target. No exception for data paths.
+$modules = [IO.Path]::Combine([Environment]::GetFolderPath('UserProfile'),
+  'Documents\Codex\apps\deepseek-harness\node_modules')
+
+function Assert-LocalSyntax([string]$Value) {
+  if ($Value -notmatch '^[A-Za-z]:[\\/]' -or $Value.Substring(2).Contains(':') -or
+      $Value -match '[\\/](?:\.{1,2}|[^\\/]*[. ])(?:[\\/]|$)' -or $Value -match '[\x00-\x1f]') {
+    throw 'Expected a local absolute path without traversal.'
   }
-  $item = Get-Item -LiteralPath $Value -Force
-  $full = $item.FullName
-  if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($full)).DriveType -ne 'Fixed') {
+  if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($Value)).DriveType -ne 'Fixed') {
     throw 'Expected a fixed local disk.'
   }
-  while ($null -ne $item) {
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Path redirect refused.' }
-    $item = if ($item -is [IO.DirectoryInfo]) { $item.Parent } else { $item.Directory }
-  }
-  return $full
 }
-function Select-Artifact($Candidates, [string]$Digest, [string]$Label) {
-  foreach ($candidate in $Candidates) {
-    if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
-      $file = Local-Path $candidate
-      if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $Digest) { return $file }
+
+function Resolve-PnpmDirectory([string]$Link, [string]$File, [string]$Kind) {
+  if ($Kind -eq 'DSH' -and $Link -ceq [IO.Path]::Combine($modules,'@deepseek-ai\dsh') -and
+      $File -ceq [IO.Path]::Combine($Link,'lib\bin.js')) {
+    $pattern = '^@deepseek-ai\+dsh@0\.3\.0-rc\.2(?:_[A-Za-z0-9_@.+=-]+)?\\node_modules\\@deepseek-ai\\dsh$'
+  } elseif ($Kind -eq 'pnpm' -and $File -ceq [IO.Path]::Combine($Link,'pnpm.exe') -and
+            $Link -ceq [IO.Path]::Combine($modules,'@pnpm\exe.win32-x64')) {
+    $pattern = '^@pnpm\+exe\.win32-x64@12\.29\.0\\node_modules\\@pnpm\\exe\.win32-x64$'
+  } elseif ($Kind -eq 'pnpm' -and $File -ceq [IO.Path]::Combine($Link,'pnpm.exe') -and
+            $Link -ceq [IO.Path]::Combine($modules,'pnpm')) {
+    $pattern = '^pnpm@12\.29\.0\\node_modules\\pnpm$'
+  } else { throw 'Unexpected package redirect.' }
+
+  # Read one hop only. Do not follow a second link, including inside .pnpm.
+  $raw = [IO.DirectoryInfo]::new($Link).LinkTarget
+  if (!$raw) { throw 'Unsupported reparse point.' }
+  if ([IO.Path]::IsPathRooted($raw)) {
+    Assert-LocalSyntax $raw
+  } else {
+    # pnpm may use a relative target. Only leading parents within node_modules
+    # are admissible. The actual destination comes from ResolveLinkTarget below.
+    $baseDir = [IO.Path]::GetDirectoryName($Link)
+    $leading = $true
+    foreach ($part in ($raw -split '[\\/]')) {
+      if ($part -eq '..') {
+        if (!$leading -or $baseDir -ceq $modules) { throw 'Package link escapes installation.' }
+        $baseDir = [IO.Path]::GetDirectoryName($baseDir)
+      } else {
+        if (!$part -or $part.Contains(':') -or $part -match '[. ]$') { throw 'Invalid relative package link.' }
+        $leading = $false
+      }
     }
   }
-  throw "$Label missing or wrong digest. Supply the verified file explicitly. Do not use a shim."
+  $direct = [IO.Directory]::ResolveLinkTarget($Link,$false)
+  if (!$direct) { throw 'Unresolved package link.' }
+  $target = $direct.FullName
+  Assert-LocalSyntax $target
+  $store = [IO.Path]::Combine($modules,'.pnpm')
+  $relative = [IO.Path]::GetRelativePath($store,$target)
+  if (!$target.StartsWith($store + '\',[StringComparison]::Ordinal) -or $relative -cnotmatch $pattern) {
+    throw 'Package target outside the pinned installation layout.'
+  }
+  return Local-Path $target
+}
+
+function Local-Path([string]$Value, [string]$Kind = '') {
+  Assert-LocalSyntax $Value
+  $full = [IO.Path]::GetFullPath($Value)
+  $cursor = [IO.Path]::GetPathRoot($full)
+  # Inspect ancestors first, before any existence probe or file read below them.
+  foreach ($part in $full.Substring($cursor.Length).Split('\',[StringSplitOptions]::RemoveEmptyEntries)) {
+    $cursor = [IO.Path]::Combine($cursor,$part)
+    if ([IO.File]::GetAttributes($cursor) -band [IO.FileAttributes]::ReparsePoint) {
+      if (!$Kind) { throw 'Path redirect refused.' }
+      $cursor = Resolve-PnpmDirectory $cursor $full $Kind
+    }
+  }
+  return $cursor
+}
+function Select-Artifact($Candidates, [string]$Digest, [string]$Label, [string]$Kind) {
+  foreach ($candidate in $Candidates) {
+    if (!$candidate) { continue }
+    try {
+      $file = Local-Path $candidate $Kind
+    } catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+      continue
+    } catch {
+      throw "$Label path check failed. $($_.Exception.Message)"
+    }
+    if ([IO.File]::Exists($file) -and (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $Digest) {
+      return $file
+    }
+    throw "$Label digest mismatch."
+  }
+  throw "$Label missing. Supply the verified file explicitly. Do not use a shim."
 }
 $prod = Local-Path $env:DSH_HOME
 $web = Local-Path (Join-Path $prod 'profiles\web')
@@ -81,9 +147,12 @@ $node = Local-Path (Get-Command node.exe -CommandType Application -ErrorAction S
 $tools = @(Get-Command dsh.cmd,dsh.exe,pnpm.cmd,pnpm.exe -All -CommandType Application -ErrorAction SilentlyContinue |
   ForEach-Object { Split-Path -Parent $_.Source } | Sort-Object -Unique)
 $entries = if ($DshEntry) { $DshEntry } else {
+  [IO.Path]::Combine($modules,'@deepseek-ai\dsh\lib\bin.js')
   foreach ($dir in $tools) { Join-Path $dir 'node_modules\@deepseek-ai\dsh\lib\bin.js' }
 }
 $pmFiles = if ($PnpmExe) { $PnpmExe } else {
+  [IO.Path]::Combine($modules,'@pnpm\exe.win32-x64\pnpm.exe')
+  [IO.Path]::Combine($modules,'pnpm\pnpm.exe')
   foreach ($dir in $tools) {
     foreach ($suffix in 'pnpm.exe','node_modules\@pnpm\exe.win32-x64\pnpm.exe',
         'node_modules\pnpm\node_modules\@pnpm\exe.win32-x64\pnpm.exe','node_modules\pnpm\pnpm.exe') {
@@ -91,8 +160,8 @@ $pmFiles = if ($PnpmExe) { $PnpmExe } else {
     }
   }
 }
-$entry = Select-Artifact $entries 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce' 'DSH rc.2 npm entry'
-$pm = Select-Artifact $pmFiles '1ffb0d9c8257f30465125d9ebe25cb81b1a12f7e88aa37f53596428a8e3fc300' 'pnpm 12.29.0 x64'
+$entry = Select-Artifact $entries 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce' 'DSH rc.2 npm entry' 'DSH'
+$pm = Select-Artifact $pmFiles '1ffb0d9c8257f30465125d9ebe25cb81b1a12f7e88aa37f53596428a8e3fc300' 'pnpm 12.29.0 x64' 'pnpm'
 $mode = $PSCmdlet.ParameterSetName
 $inputFile = if ($mode -eq 'Install') { Local-Path $Bundle } else { $Rollback }
 $system = [Environment]::SystemDirectory
