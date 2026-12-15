@@ -2,6 +2,8 @@
 
 **执行检查点 G0-20261214-232823Z · PASS — OFFLINE P1 ONLY**　[规划快照](https://github.com/berserkross/urgent-execution-skill/tree/8c25ee329d56c31c38331626737e75a711510be8/TVS)仍为 Decision-Integrated Draft。主计划第 12 节的 NOT_STARTED 是初始值。当前 4 个 P0 WP 审计 PASS，其余 38 个 WP 和 760 槽未启动。不得自动进入 P1。
 
+**P0 交付已结清**　上一轮因云端中断，交付留在 PARTIAL。2026-12-15 01:29:26 UTC 依用户单独授权恢复原工作区，未重做研究。[九份原件提交](https://github.com/berserkross/urgent-execution-skill/commit/a5cc253e73439411dcac7b301d73fa513bdc33fc) 于 01:31:23 UTC 完成逐文件核验。固定提交和 main 的 Raw 响应均为 HTTP 200，SHA-256 与本地 Git 对象一致。阶段判定更新为 **PASS — OFFLINE P1 ONLY**。签发提交只更新本交接和 05 报告。恢复时以签发提交及其复验回执为准，D21 未批准。
+
 **先读本批七项交接**　[G0 报告与恢复步骤](execution/P0-G0/05-G0-Acceptance-Report.md) → [基线](execution/P0-G0/01-Baseline-Manifest.md) → [宿主矩阵](execution/P0-G0/02-Host-Capability-Matrix.md) → [契约](execution/P0-G0/03-Control-and-Measurement-Contract.md) → [资源门禁](execution/P0-G0/04-Resource-Budget-Gate.md)。核 D20/D21、WBS、提交及远端回执。正式实验 API 消耗为零，无在途被测任务、未完成实验块或待恢复的写入。未启动任何主机队列。
 
 **先读**　[决策与阻断](UE2-Decision-Register.md) → [环境](UE2-Environment-Summary.md) → [行为用例](UE2-AgentChatHistory-Synthesis.md) → [模拟复核](UE2-Review-Revision-Log.md) → [主计划](UE2-Master-Plan.md) → [WBS](UE2-WBS.csv) 和 [槽位](UE2-Slot-Allocation.csv)。
