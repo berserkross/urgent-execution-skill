@@ -98,8 +98,10 @@ export class CoreStore {
 
   resume(key: Key): State {
     const scope = scopeOf(key)
-    const row = this.#sql.get`SELECT mode,revision,lastOrder,lastControl
-      FROM events WHERE scope=${scope} ORDER BY lastOrder DESC LIMIT 1`
+    const row = this.#sql.get`SELECT e.mode,e.revision,e.lastOrder,e.lastControl,
+        c.id AS controlId, c.mode AS controlMode, c.revision AS controlRevision
+      FROM events e LEFT JOIN events c ON c.scope=e.scope AND c.id=e.lastControl
+      WHERE e.scope=${scope} ORDER BY e.lastOrder DESC LIMIT 1`
     if (!row) {
       if (!this.#sql.get`SELECT 1 FROM sessions WHERE scope=${scope}`)
         throw new Error('unknown session')
@@ -108,7 +110,9 @@ export class CoreStore {
     if ((row.mode !== 'ON' && row.mode !== 'OFF') ||
         typeof row.revision !== 'number' || typeof row.lastOrder !== 'number' ||
         row.revision > row.lastOrder+1 || (row.revision%2 === 1) !== (row.mode === 'ON') ||
-        (row.lastControl !== null && typeof row.lastControl !== 'string'))
+        (row.lastControl === null ? row.revision !== 0 :
+          typeof row.lastControl !== 'string' || row.lastControl !== row.controlId ||
+          row.mode !== row.controlMode || row.revision !== row.controlRevision))
       throw new Error('invalid session snapshot')
     return {mode:row.mode, revision:row.revision, lastOrder:row.lastOrder, lastControl:row.lastControl}
   }
@@ -151,7 +155,7 @@ export class CoreStore {
     if (authorized !== true || task.scope !== scope) throw new Error('claim denied')
     const row = this.#sql.get`UPDATE tasks SET status='running',owner=${handle(owner)},version=version+1
       WHERE scope=${scope} AND id=${handle(task.id)} AND version=${task.version}
-        AND id IN (SELECT id FROM ready WHERE scope=${scope})
+        AND EXISTS (SELECT 1 FROM ready WHERE scope=${scope} AND id=${task.id})
       RETURNING *`
     if (!row) throw new Error('task blocked or stale')
     return row as Task

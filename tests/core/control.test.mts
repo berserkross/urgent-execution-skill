@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { parseCommand } from '../../native/core/control.mts'
 import { CoreStore } from '../../native/core/store.mts'
 
-export const key = {host:'dsh', profile:'p', session:'s', generation:0}
+const key = {host:'dsh', profile:'p', session:'s', generation:0}
 function event(order:number, text:string, extra={}) {
   return {key, id:'e'+order, order, text, origin:'human_direct', accepted:true, ...extra}
 }

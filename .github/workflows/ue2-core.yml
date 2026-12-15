@@ -20,3 +20,4 @@ jobs:
           node-version: '24.x'
       - run: node --test tests/core/*.test.mts
       - run: node native/core/demo.mts
+      - run: python3 -B tests/core/compat.py

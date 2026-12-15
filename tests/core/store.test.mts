@@ -57,6 +57,8 @@ test('C07 reject foreign DB, schema drift and inconsistent snapshot', t => {
   fault.exec("UPDATE events SET mode='OFF'")
   const corrupt=new CoreStore(other)
   assert.throws(()=>corrupt.resume(key),/invalid session/)
+  fault.exec("UPDATE events SET mode='ON', lastControl='missing'")
+  assert.throws(()=>corrupt.resume(key),/invalid session/)
   corrupt.close()
   fault.exec('PRAGMA user_version=99')
   fault.close()
