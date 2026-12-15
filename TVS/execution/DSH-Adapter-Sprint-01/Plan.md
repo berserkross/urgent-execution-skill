@@ -1,6 +1,6 @@
 # UE2 DSH Adapter Sprint 01
 
-**Status:** ACTIVE — DESIGN / CORE BRIDGE ONLY  
+**Status:** OFFLINE PACKAGE DELIVERED · WINDOWS HOLD · REVIEW PENDING
 **Base:** `ue2/fast-track-core`  
 **Branch:** `ue2/dsh-adapter-sprint-01`  
 **Authorization:** isolated development and testing only. Production profile, production plugin state, credentials, model routing, and formal experiment API budgets are out of scope.
@@ -11,22 +11,22 @@ Deliver a locally installable DSH Web Host bundle that exposes native `/urgent`,
 
 ## Architecture decision
 
-Use DSH's native human-facing command plane (`ctx.commands.register`) rather than prompt interception. The command handler receives the exact Agent, stable command invocation ID, and raw command input. It must use only the receiving Agent's session scope. Do not infer human authority from model/tool/session transcript text.
+Use DSH's native human-facing command plane (`ctx.commands.register`) rather than prompt interception. The command handler receives the exact Agent, per-execution command invocation ID, and raw command input. It must use only the receiving Agent's session scope. Do not infer human authority from model/tool/session transcript text.
 
 The Core event order is Core-local and must be assigned atomically by `CoreStore.receiveNext()`; DSH Session sequence numbers include unrelated event types and must not be reused as Core order. `CoreStore.ensure()` creates a session scope idempotently without resetting an existing scope.
 
-For task submission, retain the exact accepted receipt and a durable dispatch/outcome checkpoint. Never automatically retry a task after an unknown external outcome. Verify DSH's inbox API and its persistence semantics before implementing the final dispatch boundary. Use an explicit UE2 message source, not a fabricated `human_direct` event.
+For task submission, retain the exact accepted receipt and a durable dispatch/outcome checkpoint. Never automatically retry a task after an unknown external outcome. See [release evidence](Compatibility.md) for inbox semantics and delivery limitations. Use an explicit UE2 message source, not a fabricated `human_direct` event.
 
 ## Work packages
 
-| ID | Scope | Exit evidence |
-|---|---|---|
-| DSH-01 | Confirm running DSH version, profile isolation, plugin loading contract | Version/config evidence; production profile untouched |
-| DSH-02 | Native command bundle and three commands | Package manifest, bundle patch, unit tests |
-| DSH-03 | Core session bridge and persistent store | ensure/receiveNext tests, restart/replay tests |
-| DSH-04 | Exactly-once admission and dispatch boundary | duplicate invocation and unknown-outcome tests |
-| DSH-05 | Isolated Windows DSH Web integration | real profile activation and browser command tests |
-| DSH-06 | Independent review and handoff | CI, acceptance report, rollback procedure |
+| ID | Scope | Current exit evidence | Status |
+|---|---|---|---|
+| DSH-01 | Release and isolation | [rc.2 audit](Compatibility.md), [resource gate](Safety.md). Live profile inventory deferred. | Source verified |
+| DSH-02 | Native Web bundle | Three commands, packed entry and patch validated offline | Offline pass |
+| DSH-03 | Core bridge | Atomic ordering, isolation, restart and replay tests | Offline pass |
+| DSH-04 | Admission and delivery | Per-invocation deduplication and unknown-outcome holds. Real inbox untested. | Mock pass only |
+| DSH-05 | Windows Web lifecycle | [Disposable procedure](Installation.md). No installation, activation, browser or removal test. | HOLD |
+| DSH-06 | Independent review and handoff | [Evidence and checkpoint](Handoff.md). Independent review outstanding. | Handoff ready |
 
 ## Acceptance matrix
 
@@ -61,4 +61,7 @@ Stop the test DSH process; remove only the Sprint bundle from the disposable tes
 
 ## Current known limitations
 
-The Core prototype has offline tests only. The real DSH Web adapter is not yet implemented or installed. Windows hardware availability and current DSH runtime/profile configuration have not been inspected in this turn. No production behavior has been changed.
+Items 1–8, 10 and 11 have offline evidence only. Item 9 remains open because
+the native receipt cannot authenticate a Web user against another registry
+caller. Item 12 requires a later authorized installation and removal. No
+Windows runtime or Preview acceptance has been granted.
