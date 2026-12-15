@@ -1,10 +1,12 @@
 # UE2-MRP 1.2 · 当前交接与恢复入口
 
-**Decision-Integrated Draft**　上轮 1.1 已归档。本轮整合五组资料，仅修订计划。P0–P8、42 WP、760 槽均 NOT_STARTED。原始依据为用户标注 2026-12-15 的审计摘要，非实机复测。不得默认批准。
+**执行检查点 G0-20261214-232823Z · PASS — OFFLINE P1 ONLY**　[规划快照](https://github.com/berserkross/urgent-execution-skill/tree/8c25ee329d56c31c38331626737e75a711510be8/TVS)仍为 Decision-Integrated Draft。主计划第 12 节的 NOT_STARTED 是初始值。当前 4 个 P0 WP 审计 PASS，其余 38 个 WP 和 760 槽未启动。不得自动进入 P1。
+
+**先读本批七项交接**　[G0 报告与恢复步骤](execution/P0-G0/05-G0-Acceptance-Report.md) → [基线](execution/P0-G0/01-Baseline-Manifest.md) → [宿主矩阵](execution/P0-G0/02-Host-Capability-Matrix.md) → [契约](execution/P0-G0/03-Control-and-Measurement-Contract.md) → [资源门禁](execution/P0-G0/04-Resource-Budget-Gate.md)。核 D20/D21、WBS、提交及远端回执。正式实验 API 消耗为零，无在途被测任务、未完成实验块或待恢复的写入。未启动任何主机队列。
 
 **先读**　[决策与阻断](UE2-Decision-Register.md) → [环境](UE2-Environment-Summary.md) → [行为用例](UE2-AgentChatHistory-Synthesis.md) → [模拟复核](UE2-Review-Revision-Log.md) → [主计划](UE2-Master-Plan.md) → [WBS](UE2-WBS.csv) 和 [槽位](UE2-Slot-Allocation.csv)。
 
-**暂停点**　当前候选机 1.5 GiB 已触发保护，零新增。合格后单外层，CC Desktop/CLI 只选其一。价格与消费授权、设备、入口、隔离、独立材料、g、L、CI 校准、联合功效、扩样和首周可用率均未关闭。480 正式槽不保证功效。13 周与 388＋10 h 为条件容量。下一可申请项仍为仅 P0 / 0.1，未获指令不执行。
+**暂停点**　当前候选机 1.5 GiB 已触发保护，零新增。合格后单外层，CC Desktop/CLI 只选其一。价格与消费授权、设备、入口、隔离、独立材料、g、L、CI 校准、联合功效、扩样和首周可用率均未关闭。480 正式槽不保证功效。13 周与 388＋10 h 为条件容量。下一可申请项仅限明确列出的云端离线 P1 子集。未经新授权保持停止，禁止运行 1.4、探测目标机、安装或消费实验额度。
 
 **每批必填**　决策 ID 及签核边界、实际探针与运行锁、入口及配置指纹引用、簇核验与队列号、三重预算余量（受限本地）、四类时间、P7 观察/运行/干扰/故障区间、未核副作用、回滚点。只交脱敏摘要，禁止上传本地私有附录。
 
@@ -44,7 +46,7 @@
 |---|---|---|---|---|
 | | | | | |
 
-列出基线、未通过和缺失证据。阶段判定 ____（PASS / PARTIAL / BLOCKED / FAIL）。独立复核意见 ____。
+列出基线、未通过和缺失证据。阶段判定 ____（PASS / PASS — OFFLINE P1 ONLY（仅 G0） / PARTIAL / BLOCKED / FAIL）。独立复核意见 ____。
 
 ## 4. 遗留问题与风险
 
