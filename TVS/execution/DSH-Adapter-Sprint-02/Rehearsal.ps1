@@ -4,7 +4,10 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
   throw 'Hosted Windows runner required.'
 }
 $tools = Join-Path $env:RUNNER_TEMP 'g2-tools\node_modules'
+$started = [datetime]::UtcNow.AddMinutes(-5)
+$pin = $started.ToFileTimeUtc()
 $opts = @{
+  ProductionStartFileTimeUtc = $pin
   DshEntry = Join-Path $tools '@deepseek-ai\dsh\lib\bin.js'
   PnpmExe = Join-Path $tools '@pnpm\exe.win32-x64\pnpm.exe'
 }
@@ -15,14 +18,24 @@ $fixture = Join-Path $env:DSH_HOME 'profiles\web'
 New-Item -ItemType Directory -Path $fixture | Out-Null
 $sentinel = Join-Path $fixture 'package.json'
 [IO.File]::WriteAllText($sentinel,'{"fixture":true}')
+$nodePath = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
+$expectedBin = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Documents\Codex\apps\deepseek-harness\node_modules\@deepseek-ai\dsh\lib\bin.js'
+$expectedLine = '"{0}" "{1}" web --port 3080' -f $nodePath,$expectedBin
+$observedMain = [pscustomobject]@{Id=33632;ProcessName='node';Path=$nodePath;StartTime=$started}
+$observedCim = [pscustomobject]@{ProcessId=33632;Name='node.exe';ExecutablePath=$nodePath;CreationDate=$started.AddTicks(-3);CommandLine=$expectedLine}
+$owner = 33632
 function Get-Process($Id) {
   if ($Id -ne 33632) { throw 'Unexpected PID' }
-  [pscustomobject]@{Id=$Id;ProcessName='node';StartTime=[datetime]'2026-01-01'}
+  $observedMain
 }
 function Get-CimInstance($ClassName,$Filter,$Property) {
   if ($ClassName -eq 'Win32_OperatingSystem') { return [pscustomobject]@{FreePhysicalMemory=6000000} }
-  if ($Filter -ne 'ParentProcessId=33632') { throw 'Unexpected process query' }
-  [pscustomobject]@{ProcessId=51;Name='fixture';CreationDate='2026-01-01'}
+  if ($ClassName -ne 'Win32_Process' -or $Filter -ne 'ProcessId=33632') { throw 'Unexpected process query' }
+  $observedCim
+}
+function Get-NetTCPConnection($LocalPort,$State) {
+  if ($LocalPort -ne 3080 -or $State -ne 'Listen') { throw 'Unexpected socket query' }
+  foreach ($id in $owner) { [pscustomobject]@{OwningProcess=$id} }
 }
 function Deny-Rollback([string]$Receipt) {
   try { & $script @opts -Rollback $Receipt }
@@ -72,14 +85,60 @@ function Switch-FixtureLink($Type,$Destination) {
   New-Item -ItemType $Type -Path $aliasDir -Target $Destination | Out-Null
 }
 function Check-LinkedCycle {
-  $output = @(& $script -Bundle $bundle)
+  $output = @(& $script -ProductionStartFileTimeUtc $pin -Bundle $bundle)
   $receipt = ($output | Where-Object { $_ -like 'Keep private*' }).Split(' ')[-1]
   if ($receipt -notmatch '^[a-f0-9]{32}\.[a-f0-9]{64}$') { throw 'No linked install receipt' }
-  $removed = @(& $script -Rollback $receipt)
+  $removed = @(& $script -ProductionStartFileTimeUtc $pin -Rollback $receipt)
   if (!($removed -match '^G2 REMOVAL VERIFIED')) { throw 'Linked removal failed' }
 }
+$observedCim.CommandLine = 'node "{0}" web' -f (Join-Path $target 'lib\bin.js')
 Check-LinkedCycle
+$observedCim.CommandLine = $expectedLine
 Write-Host '::notice title=Native pnpm::Discovery, install and rollback passed.'
+
+# A valid alternative worker CLI must not redefine the production identity.
+$before = @(Trials)
+function Reject-Identity([string]$reason) {
+  Require-Denial { & $script @opts -Bundle $bundle } $reason
+}
+Require-Denial { & $script -Bundle $bundle } 'Missing previously verified'
+$savedMain = $observedMain
+$observedMain = $null
+Reject-Identity 'PID identity'
+$observedMain = $savedMain
+$observedMain.StartTime = $observedCim.CreationDate = $started.AddSeconds(1)
+Reject-Identity 'PID identity'
+$observedMain.StartTime = $started
+Reject-Identity 'metadata'
+$observedCim.CreationDate = $started
+$observedMain.ProcessName = 'dsh'
+Reject-Identity 'PID identity'
+$observedMain.ProcessName = 'node'
+$observedCim.ProcessId = 33633
+Reject-Identity 'metadata'
+$observedCim.ProcessId = 33632
+$observedMain.Path = $observedCim.ExecutablePath = 'C:\unexpected\node.exe'
+Reject-Identity 'PID identity'
+$observedMain.Path = $nodePath
+Reject-Identity 'metadata'
+$observedCim.ExecutablePath = $nodePath
+$observedCim.CommandLine = $null
+Reject-Identity 'metadata'
+foreach ($wrong in 'node other.js web --port 3080', ('node "{0}" web' -f $opts.DshEntry),
+    ('node "{0}" cli' -f $expectedBin), ($expectedLine + ' --port 3080'),
+    ($expectedLine -replace '3080','3081'), ('node -e ' + $expectedLine),
+    ('"C:\unexpected\node.exe" "{0}" web' -f $expectedBin)) {
+  $observedCim.CommandLine = $wrong
+  Reject-Identity 'Production Web (entry|command|executable) mismatch'
+}
+$observedCim.CommandLine = $expectedLine
+$owner = @()
+Reject-Identity 'listener mismatch'
+$owner = 33632,33633
+Reject-Identity 'listener mismatch'
+$owner = 33632
+if (Compare-Object $before @(Trials)) { throw 'Identity failure created a trial.' }
+Write-Host '::notice title=Production identity::Pinned start, image, command, entry and port checks passed. Missing and reused PID refused.'
 
 # Test the resolver without adding a test mode to the installer.
 $errors = $null
@@ -140,7 +199,7 @@ if (Compare-Object $before @(Trials)) { throw 'Unsafe preflight wrote a trial.' 
 Switch-FixtureLink SymbolicLink $target
 Check-LinkedCycle
 Switch-FixtureLink SymbolicLink (Split-Path (Split-Path $opts.DshEntry))
-Require-Denial { & $script -DshEntry $linkedEntry -Bundle $bundle } 'DSH rc.2 npm entry path check failed'
+Require-Denial { & $script -ProductionStartFileTimeUtc $pin -DshEntry $linkedEntry -Bundle $bundle } 'DSH rc.2 npm entry path check failed'
 $lookalike = Join-Path $modules '.pnpm-other\@deepseek-ai+dsh@0.3.0-rc.2\node_modules\@deepseek-ai\dsh'
 New-Item -ItemType Directory -Path $lookalike | Out-Null
 Switch-FixtureLink SymbolicLink $lookalike
@@ -154,6 +213,7 @@ New-Item -ItemType Directory -Path (Split-Path $nested) | Out-Null
 New-Item -ItemType Junction -Path $nested -Target $target | Out-Null
 Switch-FixtureLink SymbolicLink $nested
 Require-Denial { Local-Path $linkedEntry 'DSH' } 'Path redirect refused'
+Switch-FixtureLink SymbolicLink $target
 Write-Host '::notice title=Path checks::Symbolic link, escape, nested junction, traversal, digest, collision and production guards passed.'
 
 # A correct entry with missing CLI chunks must leave its stage intact.
@@ -161,7 +221,7 @@ $incomplete = Join-Path $env:RUNNER_TEMP 'incomplete-cli'
 New-Item -ItemType Directory -Path $incomplete | Out-Null
 Copy-Item -LiteralPath $opts.DshEntry -Destination $incomplete
 $before = @(Trials)
-Require-Denial { & $script -DshEntry (Join-Path $incomplete 'bin.js') -PnpmExe $opts.PnpmExe -Bundle $bundle } 'G2 stopped'
+Require-Denial { & $script -ProductionStartFileTimeUtc $pin -DshEntry (Join-Path $incomplete 'bin.js') -PnpmExe $opts.PnpmExe -Bundle $bundle } 'G2 stopped'
 $failed = @(Trials | Where-Object { $_ -notin $before })
 if ($failed.Count -ne 1) { throw 'Failed trial evidence missing.' }
 $stage = Get-Content -LiteralPath (Join-Path $failed[0] 'trial.txt') -Raw

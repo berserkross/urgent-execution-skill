@@ -6,6 +6,7 @@ param(
   [string]$Bundle = (Join-Path $PSScriptRoot 'ue2-dsh-s01.tgz'),
   [Parameter(Mandatory,ParameterSetName='Rollback')]
   [ValidatePattern('^[a-f0-9]{32}\.[a-f0-9]{64}$')][string]$Rollback,
+  [long]$ProductionStartFileTimeUtc,
   [string]$DshEntry,
   [string]$PnpmExe
 )
@@ -119,14 +120,43 @@ foreach ($protected in $prod,$agents) {
     throw 'Unsafe trial parent.'
   }
 }
+if ($ProductionStartFileTimeUtc -le 0) { throw 'Missing previously verified production start time.' }
+$node = Local-Path (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$dshDigest = 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce'
+$productionBin = [IO.Path]::Combine($modules,'@deepseek-ai\dsh\lib\bin.js')
 function Get-ProductionState {
-  $main = Get-Process -Id 33632
-  if ($main.ProcessName -notin 'node','dsh') { throw 'Production PID identity mismatch.' }
-  "$($main.Id):$($main.ProcessName):$($main.StartTime.ToFileTimeUtc())"
-  $children = @(Get-CimInstance Win32_Process -Filter 'ParentProcessId=33632' -Property ProcessId,CreationDate,Name |
-    Sort-Object ProcessId)
-  if (!$children.Count) { throw 'Expected production child process missing.' }
-  foreach ($child in $children) { "$($child.ProcessId):$($child.Name):$($child.CreationDate)" }
+  # Bind both observations to the approved process instance, independent of child churn.
+  $main = Get-Process -Id 33632 -ErrorAction Stop
+  $rows = @(Get-CimInstance Win32_Process -Filter 'ProcessId=33632' -Property ProcessId,Name,ExecutablePath,CreationDate,CommandLine -ErrorAction Stop)
+  if (!$main -or $main.Id -ne 33632 -or $main.ProcessName -ne 'node' -or
+      ![string]::Equals($main.Path,$node,[StringComparison]::OrdinalIgnoreCase) -or
+      !$main.StartTime -or $main.StartTime.ToFileTimeUtc() -ne $ProductionStartFileTimeUtc -or
+      $rows.Count -ne 1) { throw 'Production PID identity mismatch.' }
+  $image = $rows[0]
+  # CIM timestamps have microsecond precision. Get-Process must match the exact FILETIME.
+  if ($image.ProcessId -ne 33632 -or $image.Name -ne 'node.exe' -or
+      ![string]::Equals($image.ExecutablePath,$node,[StringComparison]::OrdinalIgnoreCase) -or
+      !$image.CreationDate -or [Math]::Abs($image.CreationDate.ToFileTimeUtc() - $ProductionStartFileTimeUtc) -ge 10 -or
+      [string]::IsNullOrWhiteSpace($image.CommandLine)) { throw 'Production process metadata mismatch.' }
+
+  # Only whole, optionally quoted tokens. Never execute or print the command line.
+  $token = '(?:"([^"\r\n]+)"|([^\s"]+))'
+  $line = [regex]::Match($image.CommandLine, '\A' + $token + '[ \t]+' + $token +
+    '[ \t]+(?:web|"web")(?:[ \t]+(?:--port[ \t]+3080|--port=3080))?[ \t]*\z')
+  if (!$line.Success) { throw 'Production Web command mismatch.' }
+  $exe = $line.Groups[1].Value + $line.Groups[2].Value
+  $bin = $line.Groups[3].Value + $line.Groups[4].Value
+  if ($exe -notin 'node','node.exe' -and ![string]::Equals($exe,$node,[StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Production Web executable mismatch.'
+  }
+  $physicalBin = Select-Artifact $productionBin $dshDigest 'DSH rc.2 npm entry' 'DSH'
+  if ($bin -cnotin $productionBin,$physicalBin) { throw 'Production Web entry mismatch.' }
+  $listeners = @(Get-NetTCPConnection -LocalPort 3080 -State Listen -ErrorAction Stop)
+  if (!$listeners.Count -or @($listeners | Where-Object { $_.OwningProcess -ne 33632 }).Count) {
+    throw 'Production Web listener mismatch.'
+  }
+  $lineHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::Unicode.GetBytes($image.CommandLine)))
+  "$($main.Id):$($main.ProcessName):$($main.StartTime.ToFileTimeUtc()):$($node):$($physicalBin):$lineHash"
   foreach ($entry in Get-ChildItem -Force -LiteralPath (Join-Path $prod 'profiles') | Sort-Object Name) {
     if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Profile redirect refused.' }
     $entry.Name
@@ -143,7 +173,6 @@ function Get-ProductionState {
 }
 $before = @(Get-ProductionState)
 if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory * 1KB -lt 2.5GB) { throw 'Memory gate closed.' }
-$node = Local-Path (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $tools = @(Get-Command dsh.cmd,dsh.exe,pnpm.cmd,pnpm.exe -All -CommandType Application -ErrorAction SilentlyContinue |
   ForEach-Object { Split-Path -Parent $_.Source } | Sort-Object -Unique)
 $entries = if ($DshEntry) { $DshEntry } else {
@@ -160,7 +189,7 @@ $pmFiles = if ($PnpmExe) { $PnpmExe } else {
     }
   }
 }
-$entry = Select-Artifact $entries 'd35e3bd512c438ff509e4b0d0a39fc63d07076d340ea9d6a2a848c3a7c7e74ce' 'DSH rc.2 npm entry' 'DSH'
+$entry = Select-Artifact $entries $dshDigest 'DSH rc.2 npm entry' 'DSH'
 $pm = Select-Artifact $pmFiles '1ffb0d9c8257f30465125d9ebe25cb81b1a12f7e88aa37f53596428a8e3fc300' 'pnpm 12.29.0 x64' 'pnpm'
 $mode = $PSCmdlet.ParameterSetName
 $inputFile = if ($mode -eq 'Install') { Local-Path $Bundle } else { $Rollback }
