@@ -127,13 +127,28 @@ export class CoreStore {
   }
 
   receive(key: Key, input: Input, dependsOn: readonly string[] = []): Result {
+    if (input.accepted === true && !Number.isSafeInteger(input.order)) throw new TypeError('invalid accepted order')
+    return this.#admit(key, input, input.order, dependsOn, 'human_direct')
+  }
+
+  /** Allocate a contiguous order inside the admission transaction. An adapter
+   * must explicitly opt into a non-human native command channel. */
+  receiveNext(key: Key, input: Omit<Input, 'order'>, dependsOn: readonly string[] = [],
+              channel: 'human_direct' | 'native_command' = 'human_direct'): Result {
+    return this.#admit(key, input, null, dependsOn, channel)
+  }
+
+  #admit(key: Key, input: Omit<Input, 'order'>, order: number | null,
+         dependsOn: readonly string[], channel: 'human_direct' | 'native_command'): Result {
     const scope = scopeOf(key)
     if (scopeOf(input.key) !== scope) throw new Error('wrong session')
     if (input.accepted !== true) return {status:'rejected',state:this.resume(key),intent:null}
     return this.#write(() => {
+      const state = this.resume(key)
       const id = handle(input.id)
       const seen = this.#sql.get`SELECT 1 FROM events WHERE scope=${scope} AND id=${id}`
-      const result = transition(this.resume(key),input,Boolean(seen))
+      const sequenced = {...input, order:order === null ? state.lastOrder+1 : order}
+      const result = transition(state,sequenced,Boolean(seen),channel)
       if (result.status !== 'committed') return result
       const {mode, revision, lastOrder, lastControl} = result.state
       this.#sql.run`INSERT INTO events(scope,id,lastOrder,mode,revision,lastControl)
@@ -150,33 +165,8 @@ export class CoreStore {
     })
   }
 
-  /**
-   * Assign the next contiguous Core-local order inside the same write transaction.
-   * Use this at hosts whose own event sequence includes unrelated event kinds.
-   */
-  receiveNext(key: Key, input: Omit<Input, 'order'>, dependsOn: readonly string[] = []): Result {
-    const scope = scopeOf(key)
-    if (scopeOf(input.key) !== scope) throw new Error('wrong session')
-    if (input.accepted !== true) return {status:'rejected',state:this.resume(key),intent:null}
-    return this.#write(() => {
-      const state = this.resume(key)
-      const sequenced = {...input, order:state.lastOrder+1}
-      const id = handle(sequenced.id)
-      const seen = this.#sql.get`SELECT 1 FROM events WHERE scope=${scope} AND id=${id}`
-      const result = transition(state,sequenced,Boolean(seen))
-      if (result.status !== 'committed') return result
-      const {mode, revision, lastOrder, lastControl} = result.state
-      this.#sql.run`INSERT INTO events(scope,id,lastOrder,mode,revision,lastControl)
-        VALUES (${scope},${id},${lastOrder},${mode},${revision},${lastControl})`
-      if (!Array.isArray(dependsOn) || (!result.intent && dependsOn.length))
-        throw new Error('invalid dependencies')
-      if (result.intent) {
-        this.#sql.run`INSERT INTO tasks(scope,id) VALUES (${scope},${id})`
-        for (const parent of dependsOn)
-          this.#sql.run`INSERT INTO edges(scope,child,parent) VALUES (${scope},${id},${handle(parent)})`
-      }
-      return result
-    })
+  task(key: Key, id: string): Task | undefined {
+    return this.#sql.get`SELECT * FROM tasks WHERE scope=${scopeOf(key)} AND id=${handle(id)}` as Task | undefined
   }
 
   tasks(key: Key): Task[] {

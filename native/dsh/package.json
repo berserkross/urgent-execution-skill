@@ -1,0 +1,16 @@
+{
+  "name": "@local/ue2-dsh-s01",
+  "version": "0.1.0-sprint.1",
+  "description": "UE2 isolated Web command and dispatch validation",
+  "private": true,
+  "type": "module",
+  "engines": { "dsh": "0.3.0-rc.2", "node": "^24.22.3 || >=26.13.1" },
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.mjs", "adapter.mjs", "core/*.mjs", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "stage.mjs"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

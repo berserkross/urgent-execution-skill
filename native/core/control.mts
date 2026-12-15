@@ -67,7 +67,8 @@ export function scopeOf(key: Key): string {
 }
 
 /** seen must refer to this key + id, read in the same transaction as state. */
-export function transition(state: State, input: Input, seen: boolean): Result {
+export function transition(state: State, input: Input, seen: boolean,
+                           channel: 'human_direct' | 'native_command' = 'human_direct'): Result {
   if (input.accepted !== true) return {status:'rejected', state, intent:null}
   handle(input.id)
   if (!Number.isSafeInteger(input.order) || input.order < 0)
@@ -77,7 +78,7 @@ export function transition(state: State, input: Input, seen: boolean): Result {
   if (input.order !== state.lastOrder+1) return {status:'gap', state, intent:null}
 
   const next = {...state, lastOrder:input.order}
-  if (input.origin !== 'human_direct') return {status:'committed', state:next, intent:null}
+  if (input.origin !== channel || (channel !== 'human_direct' && channel !== 'native_command')) return {status:'committed', state:next, intent:null}
   const {mode, body} = parseCommand(input.text)
   if (mode !== null) {
     if (mode !== state.mode) next.revision++

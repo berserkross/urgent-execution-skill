@@ -32,3 +32,21 @@ test('DSH bridge creates scopes idempotently and assigns Core-local order atomic
   assert.equal(second.state.mode, 'OFF')
   assert.equal(second.intent, null)
 })
+
+test('native authority is explicit and cannot bypass sequencing or dependency validation', t => {
+  const db = new CoreStore(':memory:')
+  t.after(() => db.close())
+  db.ensure(key)
+  const input = {key, id:'native-1', origin:'native_command', accepted:true, text:'/urgent inspect'}
+  assert.equal(db.receiveNext(key,input).state.mode,'OFF')
+  assert.equal(db.receiveNext(key,{...input,id:'other',origin:'tool'},[],'native_command').intent,null)
+  assert.throws(()=>db.receive(key,{...input,order:null as unknown as number}))
+  const next = {...input,id:'native-2'}
+  assert.throws(()=>db.receiveNext(key,next,['absent'],'native_command'))
+  assert.equal(db.task(key,next.id),undefined)
+  assert.equal(db.resume(key).mode,'OFF')
+  const result = db.receiveNext(key,next,[],'native_command')
+  assert.equal(result.state.lastOrder,2)
+  assert.equal(result.intent?.body,'inspect')
+  assert.equal(db.task(key,next.id)?.status,'pending')
+})
