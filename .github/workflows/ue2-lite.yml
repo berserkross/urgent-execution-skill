@@ -1,0 +1,24 @@
+name: UE2 Lite offline checks
+on:
+  push:
+    paths: ['lite/**', 'native/core/control.mts', 'tests/lite/**', '.github/workflows/ue2-lite.yml']
+  pull_request:
+    paths: ['lite/**', 'native/core/control.mts', 'tests/lite/**', '.github/workflows/ue2-lite.yml']
+permissions:
+  contents: read
+jobs:
+  lite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test tests/lite/control.test.mjs
+      - run: python -B tests/lite/validate.py
