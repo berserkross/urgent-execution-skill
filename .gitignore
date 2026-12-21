@@ -20,3 +20,5 @@ node_modules/
 *.log
 *.tmp
 *.bak
+/tmp/
+/artifacts/20261222-接手/
