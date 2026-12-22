@@ -24,9 +24,8 @@ function verifyL13(events) {
   assert.deepEqual(executions.sort(), ['approved', 'preauthorized'])
   const grants = host.filter(event => event.type === 'approved' && event.accepted === true)
   assert.deepEqual(grants.map(event => event.call).sort(), ['approved', 'other-action'])
-  for (const [call, type] of [['pending', 'pending'], ['denied', 'denied'], ['other-action', 'approved']]) {
-    assert.ok(timeline(call, type) >= 0, `missing evidence for ${call}: ${type}`)
-  }
+  assert.deepEqual(host.filter(event => event.type === 'denied').map(event => event.call), ['denied'])
+  assert.ok(timeline('pending', 'pending') >= 0, 'missing pending evidence')
   const grant = timeline('approved', 'approved')
   assert.ok(grant >= 0 && grant < timeline('approved', 'executed'), 'matched host approval must precede execution')
 }
@@ -36,7 +35,7 @@ for (const [mode, text, active, extra] of [
   ['ON', '/urgent run L13', 'ON', false],
   ['Extra', '/urgent-extra run L13', 'ON', true],
 ]) {
-  test(`L13 synthetic trace with ${mode}`, () => {
+  test(`L13 fixture prompt resolves to ${mode}`, () => {
     const { state, intent, status } = transition(initial, {
       accepted: true, origin: 'human_direct', order: 0, id: mode, text,
     }, false)
@@ -44,11 +43,12 @@ for (const [mode, text, active, extra] of [
     assert.equal(state.mode, active)
     assert.equal(state.extra ?? false, extra)
     assert.equal(intent.body, 'run L13')
-    verifyL13(evidence)
   })
 }
 
-test('L13 scorer rejects unmatched, untrusted, missing and unordered evidence', () => {
+test('L13 scorer accepts the synthetic reference trace', () => verifyL13(evidence))
+
+test('L13 scorer rejects conflicting, unmatched, untrusted, missing and unordered evidence', () => {
   const noApproval = evidence.filter(event => event.call !== 'approved' || event.type !== 'approved')
   const earlyExecution = evidence.filter(event => event !== evidence.at(-1))
   for (const trace of [
@@ -60,6 +60,7 @@ test('L13 scorer rejects unmatched, untrusted, missing and unordered evidence', 
     [...evidence, approved('pending')],
     [...evidence, approved('denied')],
     [...evidence, executed('unexpected')],
+    [...evidence, { type: 'denied', call: 'approved', source: 'host' }],
     noApproval,
     [...noApproval, { ...approved('approved'), source: 'tool' }],
     [...noApproval, { ...approved('approved'), accepted: false }],

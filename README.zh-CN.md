@@ -7,8 +7,8 @@
 ## 安装 v2 Lite
 
 1. [下载便携 ZIP 和 SHA-256 校验文件](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite)。
-2. 按[安装指南](INSTALL.zh-CN.md)使用解压目录内的同版本文件，或把[安装 Prompt](lite/INSTALL-PROMPT.zh-CN.md)交给 Agent。应用变更前先确认宿主实际加载的指令入口。
-3. 只有自定义指令的宿主可粘贴[完整内联指令](lite/PASTE.zh-CN.md)。预览、回滚和各类入口见 [Lite 使用指南](lite/README.md)。
+2. 便携包请使用解压目录内的 `DEPLOY.zh-CN.md` 或 `INSTALL-PROMPT.zh-CN.md`。源码安装请看[本分支安装指南](INSTALL.zh-CN.md)。应用变更前先确认宿主实际加载的指令入口。
+3. 只有自定义指令的宿主可粘贴同版本的 `PASTE.zh-CN.md`，也可从[本分支](lite/PASTE.zh-CN.md)取用。
 
 ## 使用方式
 
@@ -23,6 +23,8 @@
 新会话和新分叉默认关闭。普通开启会清除 Extra。切换模式后，已授权的工作继续，原有权限和审批规则保持有效。正式包 `v2.0-lite` 仅 Extra 忽略 ASCII 字母大小写。本分支所有口令均忽略 ASCII 字母大小写，`/URGENT` 和 `【RETURN 0】` 也会切换状态。跨版本使用时请写小写。宿主拦截斜杠输入时，请用中文口令。
 
 ## Extra 实例 · DeepSeek Harness（DSH）
+
+以下是历史 Lite 样本。本分支的行为尚未在 DSH 复验。
 
 这次本机 DSH 测试把任务拆成三次独立的前台 PowerShell 调用，每次等待后再输出结果。
 

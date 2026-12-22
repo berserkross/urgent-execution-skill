@@ -7,8 +7,8 @@ A portable Markdown skill for session-scoped agent workflows and progress report
 ## Install v2 Lite
 
 1. [Download the portable ZIP and SHA-256 checksum](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite).
-2. Follow the [installation guide](INSTALL.md) for the files in your ZIP, or give its [installation prompt](lite/INSTALL-PROMPT.zh-CN.md) to your agent. Confirm which instruction file your host loads before applying changes.
-3. For a host with custom instructions only, paste the [complete inline instructions](lite/PASTE.zh-CN.md). The [Lite guide](lite/README.md) covers preview, rollback and other installation options.
+2. Use `DEPLOY.zh-CN.md` or `INSTALL-PROMPT.zh-CN.md` bundled in the ZIP. For a source checkout, use this [installation guide](INSTALL.md). Confirm which instruction file your host loads before applying changes.
+3. For a host with custom instructions only, paste `PASTE.zh-CN.md` from the same package or [source checkout](lite/PASTE.zh-CN.md).
 
 ## Use it
 
@@ -23,6 +23,8 @@ Put a command on the first line of your own message. Put the task on the next li
 New sessions and forks start OFF. Ordinary ON clears Extra. Switching modes keeps authorized work running and leaves permissions and approvals in force. The released `v2.0-lite` package ignores ASCII case for Extra only. In this checkout all commands ignore ASCII case, including `/URGENT` and `【RETURN 0】`. Use lowercase across versions. If your host intercepts slash input, use the Chinese form.
 
 ## Extra in action on DeepSeek Harness (DSH)
+
+These are historical Lite results. This checkout has yet to be retested on DSH.
 
 In a local DSH test, this prompt split the work into three separate foreground PowerShell calls, with a pause before each result.
 

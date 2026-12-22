@@ -129,8 +129,8 @@ def atomic_write(target, new, expected):
         staging.unlink(missing_ok=True)
 
 
-def preview_id(target, before, after):
-    fields = [str(target), fingerprint(before), fingerprint(after)]
+def preview_id(target, before, after, *binding):
+    fields = [str(target), fingerprint(before), fingerprint(after), *binding]
     return fingerprint(json.dumps(fields).encode("ascii"))
 
 
@@ -164,7 +164,8 @@ def install(args, target, before):
 def rollback(args, target, current):
     if not args.receipt:
         raise ValueError("Rollback requires --receipt")
-    payload = regular_bytes(args.receipt)
+    receipt = args.receipt.absolute()
+    payload = regular_bytes(receipt)
     if payload is None:
         raise ValueError("Receipt not found")
     record = json.loads(payload)
@@ -174,18 +175,23 @@ def rollback(args, target, current):
     before = None if encoded is None else base64.b64decode(encoded, validate=True)
     if fingerprint(before) != record["before_sha256"]:
         raise ValueError("Receipt backup does not match its recorded digest")
+    reviewed = preview_id(target, current, before, "rollback", str(receipt), fingerprint(payload))
+    if args.expect_preview and args.expect_preview != reviewed:
+        raise ValueError("Preview changed; inspect the target and receipt again")
     if current == before:
-        return "unchanged", before
+        return "unchanged", before, reviewed
     if fingerprint(current) != record["installed_sha256"]:
         raise ValueError("File changed after install; preserve later edits and review the block manually")
     if args.apply:
+        if not args.expect_preview:
+            raise ValueError("Rollback --apply requires --expect-preview from a reviewed rollback preview")
         if before is None:
             if regular_bytes(target) != current:
                 raise ValueError("Instruction file changed; review it again")
             target.unlink()
         else:
             atomic_write(target, before, current)
-    return ("restored" if args.apply else "preview-rollback"), before
+    return ("restored" if args.apply else "preview-rollback"), before, reviewed
 
 
 def main(argv=None):
@@ -196,13 +202,13 @@ def main(argv=None):
     parser.add_argument("--receipt", type=Path, help="private rollback file, must be new when installing")
     parser.add_argument("--replace-v1", action="store_true", help="replace a single marked v1 block")
     parser.add_argument("--skill-file", type=Path, help="existing matching Skill; omit for inline")
-    parser.add_argument("--diff", action="store_true", help="include potentially private changed lines in an install preview")
-    parser.add_argument("--expect-preview", help="bind install --apply to the preview_id from the dry run")
+    parser.add_argument("--diff", action="store_true", help="include potentially private changed lines in the preview")
+    parser.add_argument("--expect-preview", help="bind --apply to the preview_id from the dry run; required for rollback changes")
     args = parser.parse_args(argv)
-    if args.diff and (args.apply or args.action != "install"):
-        parser.error("--diff requires an install preview")
-    if args.expect_preview is not None and not (args.expect_preview and args.apply and args.action == "install"):
-        parser.error("--expect-preview requires a nonempty ID and install --apply")
+    if args.diff and args.apply:
+        parser.error("--diff requires a preview")
+    if args.expect_preview is not None and not (args.expect_preview and args.apply):
+        parser.error("--expect-preview requires a nonempty ID and --apply")
     try:
         target = args.route_file.absolute()
         if target.suffix.lower() not in {".md", ".mdc"} or target != target.resolve():
@@ -212,17 +218,23 @@ def main(argv=None):
         if args.skill_file and args.skill_file.resolve() == target:
             raise ValueError("Skill and route must use separate files")
         before = regular_bytes(target)
-        operation = install if args.action == "install" else rollback
-        status, after = operation(args, target, before)
+        if args.action == "install":
+            status, after = install(args, target, before)
+            reviewed = preview_id(target, before, after)
+        else:
+            status, after, reviewed = rollback(args, target, before)
         output = {"status": status, "route": str(target), "before_sha256": fingerprint(before),
                   "after_sha256": fingerprint(after)}
         if args.receipt and status == "installed":
             output["receipt"] = str(args.receipt.absolute())
-        if args.action == "install" and not args.apply:
-            output["preview_id"] = preview_id(target, before, after)
+        if args.action == "rollback":
+            output["operation"] = "none" if before == after else "delete-file" if after is None else "restore-file"
+            output["receipt"] = str(args.receipt.absolute())
+        if not args.apply:
+            output["preview_id"] = reviewed
             if args.diff:
                 old = (before or b"").decode("utf-8-sig").splitlines()
-                new = after.decode("utf-8-sig").splitlines()
+                new = (after or b"").decode("utf-8-sig").splitlines()
                 output["diff"] = list(difflib.unified_diff(old, new, "before", "after", n=0, lineterm=""))
         if before is not None and before != after and after is not None:
             output["warning"] = "Replacement may change ownership, ACLs or sync metadata. Use the host editor if required."

@@ -46,6 +46,10 @@ class Installation(unittest.TestCase):
         self.assertEqual(result.returncode, code, (result.stdout, result.stderr))
         return json.loads(result.stdout) if code == 0 else result.stderr
 
+    def apply_rollback(self, *args):
+        preview = self.cli("rollback", *args)
+        return self.cli("rollback", *args, "--apply", "--expect-preview", preview["preview_id"])
+
     def test_preview_and_replace_across_file_entries(self):
         for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "copilot-instructions.md", "custom.mdc"):
             with self.subTest(name=name):
@@ -63,14 +67,18 @@ class Installation(unittest.TestCase):
                 self.assertEqual(self.cli("install", "--apply")["status"], "unchanged")
                 self.assertEqual(self.cli("rollback")["status"], "preview-rollback")
                 self.assertEqual(self.target.read_bytes(), after)
-                self.assertEqual(self.cli("rollback", "--apply")["status"], "restored")
+                self.assertEqual(self.apply_rollback()["status"], "restored")
                 self.assertEqual(self.target.read_bytes(), before)
                 self.receipt.unlink()
 
     def test_uninstall_created_file(self):
         self.cli("install", "--apply")
         self.assertTrue(self.target.is_file())
-        self.cli("rollback", "--apply")
+        preview = self.cli("rollback", "--diff")
+        self.assertEqual(preview["operation"], "delete-file")
+        self.assertIn("--expect-preview", self.cli("rollback", "--apply", code=1))
+        self.assertTrue(self.target.is_file())
+        self.cli("rollback", "--apply", "--expect-preview", preview["preview_id"])
         self.assertFalse(self.target.exists())
         self.assertEqual(self.cli("rollback", "--apply")["status"], "unchanged")
 
@@ -99,7 +107,7 @@ class Installation(unittest.TestCase):
         data = self.target.read_bytes()
         self.assertTrue(data.startswith(prefix + b"<!-- urgent-execution-v2-lite:begin -->"))
         self.assertTrue(data.endswith(suffix))
-        self.cli("rollback", "--apply")
+        self.apply_rollback()
         self.assertEqual(self.target.read_bytes(), before)
 
     def test_split_and_update_receipt_chain(self):
@@ -111,9 +119,9 @@ class Installation(unittest.TestCase):
         self.assertNotIn("## Extra 模式".encode(), split)
         self.cli("install", "--apply", "--receipt", self.alt_receipt)
         self.assertIn("## Extra 模式".encode(), self.target.read_bytes())
-        self.cli("rollback", "--apply", "--receipt", self.alt_receipt)
+        self.apply_rollback("--receipt", self.alt_receipt)
         self.assertEqual(self.target.read_bytes(), split)
-        self.cli("rollback", "--apply")
+        self.apply_rollback()
         self.assertFalse(self.target.exists())
 
     def test_differing_skill_file_rejected(self):
@@ -161,6 +169,24 @@ class Installation(unittest.TestCase):
         self.receipt.write_bytes(json.dumps(record).encode())
         self.assertIn("does not match", self.cli("rollback", "--apply", code=1))
         self.assertEqual(self.target.read_bytes(), after)
+
+    def test_rollback_requires_the_reviewed_receipt(self):
+        self.target.write_bytes(b"original\n")
+        self.cli("install", "--apply")
+        after = self.target.read_bytes()
+        preview = self.cli("rollback", "--diff")
+        self.assertEqual(preview["operation"], "restore-file")
+        self.assertNotIn("original", "".join(preview["diff"]))
+        self.assertIn("--expect-preview", self.cli("rollback", "--apply", code=1))
+        self.assertEqual(self.target.read_bytes(), after)
+        receipt = self.receipt.read_bytes()
+        self.receipt.write_bytes(receipt + b"\n")
+        apply = ("rollback", "--apply", "--expect-preview", preview["preview_id"])
+        self.assertIn("Preview changed", self.cli(*apply, code=1))
+        self.assertEqual(self.target.read_bytes(), after)
+        self.receipt.write_bytes(receipt)
+        self.assertEqual(self.cli(*apply)["status"], "restored")
+        self.assertEqual(self.target.read_bytes(), b"original\n")
 
 
 class Package(unittest.TestCase):

@@ -23,18 +23,18 @@
 解包后，在包含 `install.py` 的目录运行。使用 Python 3.10 及以上，不需要下载依赖。以下均为示例路径。
 
 ```powershell
-# 预览。只输出文件路径、状态和内容摘要。
-python -B install.py install --route-file 'D:\sandbox\AGENTS.md'
+# 本地查看增删行，勿外发可能含私有指令的差异。
+python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --diff
 
 # 确认目标与权限后才写入。回滚凭据包含原始规则，放在私有目录。
-python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --apply --receipt 'D:\private\ue2-test.json'
+python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --apply --receipt 'D:\private\ue2-test.json' --expect-preview REPLACE_WITH_PREVIEW_ID
 
 # 先预览回滚，确认后执行。安装后若有任何额外修改，脚本会停止自动回滚。
-python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json'
-python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --apply
+python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --diff
+python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --apply --expect-preview REPLACE_WITH_ROLLBACK_PREVIEW_ID
 ```
 
-源码版可在本地预览时追加 `--diff` 查看增删行。内容可能包含私有指令，请勿分享。写入时追加 `--expect-preview <preview_id>`，将目标路径、原内容及新内容绑定到同一次预览。任一变化都需重新核对。迁移旧块时，两次命令都要带 `--replace-v1`。若版本的 `--help` 未列出这些选项，请人工比对。保留原文件字节不保证恢复文件元数据。
+用各自预览返回的 `preview_id` 替换示例值。写入会核对目标路径与变更前后的内容。回滚还会核对凭据路径和原始字节，写入前必须提供回滚预览 ID。回滚预览会列明操作，`restore-file` 表示恢复原文件，`delete-file` 表示删除安装时新建的文件。只使用自己生成并私下保管的凭据，内含的摘要无法认证来源。迁移旧块时，两次安装命令都要带 `--replace-v1`。若旧版不支持这些参数，请使用同包文档并人工比对。保留原文件字节不保证恢复文件元数据。
 
 默认内联完整规则。可先放置同版本的 `urgent-execution/SKILL.md`，然后通过 `--skill-file` 登记它的实际路径，让常驻文件只装短路由。工具只改指令文件，登记的 Skill 由放置者管理。重装相同内容无额外改动。升级不同内容使用新的回滚凭据。
 
