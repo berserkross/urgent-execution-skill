@@ -8,6 +8,8 @@
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
+[v2 Lite 候选](lite/README.md)提供独立的[装配工具与跨宿主指南](lite/DEPLOY.zh-CN.md)。下方的 1.4.0 安装命令继续安装稳定版。
+
 ## 这是什么
 
 `urgent-execution` 是一份面向 AI Agent 的 Markdown 技能。它不绑定模型、API、工具名称或安装路径，只定义一套**当前会话**的执行策略：

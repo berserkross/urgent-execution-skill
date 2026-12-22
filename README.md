@@ -8,6 +8,8 @@
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
 
+The optional [v2 Lite candidate](lite/README.md) has a separate [portable installer and deployment guide](lite/DEPLOY.zh-CN.md). The 1.4.0 installer below continues to install the stable skill.
+
 ## What it is
 
 `urgent-execution` is a Markdown skill for AI agents. It does not bind to a model, API, tool name, or installation path; it defines a policy for the **current session**:

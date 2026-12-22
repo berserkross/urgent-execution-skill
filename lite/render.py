@@ -1,5 +1,6 @@
 """Print the Lite route and policy as one pasteable Markdown block."""
 
+import argparse
 from pathlib import Path
 import sys
 
@@ -30,4 +31,11 @@ def render() -> str:
 
 
 if __name__ == "__main__":
-    sys.stdout.buffer.write(render().encode("utf-8"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--always-on-skill", action="store_true",
+                        help="include frontmatter for a host with a verified always-on Skill loader")
+    args = parser.parse_args()
+    prefix = ("---\nname: urgent-execution-router\n"
+              "description: 识别用户本人首行的会话控制口令，安装和加载不激活。\n"
+              "always: true\n---\n\n") if args.always_on_skill else ""
+    sys.stdout.buffer.write((prefix + render()).encode("utf-8"))

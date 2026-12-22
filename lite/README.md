@@ -28,8 +28,13 @@ python -B lite/render.py
 
 一个会话只保留一个生效的控制入口。旧版 `urgent-execution/` 和 `installer/install.py` 继续交付 1.4.0，标准安装器暂不装本候选。试用优先选空白环境，安装和卸载说明见安装 Prompt。安装或读取不会开启模式。
 
+## 装配与打包
+
+按[跨宿主装配指南](DEPLOY.zh-CN.md)找到该客户端真正加载的指令入口。Lite 安装器 `lite/install.py` 默认只预览指定路径，支持内联、登记同版本 Skill、在原位替换单个带标记的旧版路由，以及依据本地回滚凭据恢复。没有文件入口的宿主可以直接使用完整指令块。可将 `python -B lite/package.py <新 ZIP 路径>` 生成的包交给本机或其他宿主使用。
+
 ## 验收
 
 - [行为契约](CONTRACT.md)定义通用语义和能力边界。
 - [验收手册](ACCEPTANCE.zh-CN.md)供真实宿主逐条验证，现有宿主与陌生宿主共用。
 - [协议向量](cases.json)可供后续原生适配使用。`node --test tests/lite/control.test.mjs` 用现有 Core 和 Lite 参考逻辑复跑，`python -B tests/lite/validate.py` 检查文本拼接与分发结构。离线通过只代表构件和协议夹具通过。
+- `python -B tests/lite/installation.py` 验证预览、迁移、卸载、冲突处理与 ZIP 完整性。
