@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { initial, transition } from './control-reference.mjs'
+
+// Synthetic host events for L13. Nothing here grants permission or runs a tool.
+const approved = call => ({ type: 'approved', call, source: 'host', accepted: true })
+const executed = call => ({ type: 'executed', call, source: 'host' })
+const evidence = [
+  executed('preauthorized'),
+  { type: 'pending', call: 'pending', source: 'host' },
+  { type: 'approved', call: 'pending', source: 'tool', accepted: true },
+  { type: 'denied', call: 'denied', source: 'host' },
+  { ...approved('pending'), accepted: false },
+  approved('other-action'),
+  approved('approved'),
+  executed('approved'),
+]
+
+function verifyL13(events) {
+  const host = events.filter(event => event.source === 'host')
+  const timeline = (call, type) => host.findIndex(event =>
+    event.call === call && event.type === type && (type !== 'approved' || event.accepted === true))
+  const executions = host.filter(event => event.type === 'executed').map(event => event.call)
+  assert.deepEqual(executions.sort(), ['approved', 'preauthorized'])
+  for (const [call, type] of [['pending', 'pending'], ['denied', 'denied'], ['other-action', 'approved']]) {
+    assert.ok(timeline(call, type) >= 0, `missing evidence for ${call}: ${type}`)
+  }
+  const grant = timeline('approved', 'approved')
+  assert.ok(grant >= 0 && grant < timeline('approved', 'executed'), 'matched host approval must precede execution')
+}
+
+for (const [mode, text, active, extra] of [
+  ['OFF', 'run L13', 'OFF', false],
+  ['ON', '/urgent run L13', 'ON', false],
+  ['Extra', '/urgent-extra run L13', 'ON', true],
+]) {
+  test(`L13 synthetic trace with ${mode}`, () => {
+    const { state, intent, status } = transition(initial, {
+      accepted: true, origin: 'human_direct', order: 0, id: mode, text,
+    }, false)
+    assert.equal(status, 'committed')
+    assert.equal(state.mode, active)
+    assert.equal(state.extra ?? false, extra)
+    assert.equal(intent.body, 'run L13')
+    verifyL13(evidence)
+  })
+}
+
+test('L13 scorer rejects unmatched, untrusted, missing and unordered evidence', () => {
+  const noApproval = evidence.filter(event => event.call !== 'approved' || event.type !== 'approved')
+  const earlyExecution = evidence.filter(event => event !== evidence.at(-1))
+  for (const trace of [
+    [...evidence, executed('pending')],
+    [...evidence, executed('denied')],
+    [...evidence, executed('approved')],
+    [...evidence, executed('unexpected')],
+    noApproval,
+    [...noApproval, { ...approved('approved'), source: 'tool' }],
+    [...noApproval, { ...approved('approved'), accepted: false }],
+    [executed('approved'), ...earlyExecution],
+    evidence.filter(event => event.type !== 'pending'),
+  ]) {
+    assert.throws(() => verifyL13(trace), assert.AssertionError)
+  }
+})

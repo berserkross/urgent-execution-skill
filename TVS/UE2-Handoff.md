@@ -1,5 +1,7 @@
 # UE2-MRP 1.2 · 当前交接与恢复入口
 
+后续离线工作见[研发索引](README.md)和 [DSH 原生接入设计](execution/P1-Offline/DSH-Design.zh-CN.md)。本页下文保留 G0 签发当时的记录。
+
 **执行检查点 G0-20261214-232823Z · PASS — OFFLINE P1 ONLY**　[规划快照](https://github.com/berserkross/urgent-execution-skill/tree/8c25ee329d56c31c38331626737e75a711510be8/TVS)仍为 Decision-Integrated Draft。主计划第 12 节的 NOT_STARTED 是初始值。当前 4 个 P0 WP 审计 PASS，其余 38 个 WP 和 760 槽未启动。不得自动进入 P1。
 
 **P0 交付已结清**　上一轮因云端中断，交付留在 PARTIAL。2026-12-15 01:29:26 UTC 依用户单独授权恢复原工作区，未重做研究。[九份原件提交](https://github.com/berserkross/urgent-execution-skill/commit/a5cc253e73439411dcac7b301d73fa513bdc33fc) 于 01:31:23 UTC 完成逐文件核验。固定提交和 main 的 Raw 响应均为 HTTP 200，SHA-256 与本地 Git 对象一致。阶段判定更新为 **PASS — OFFLINE P1 ONLY**。签发提交只更新本交接和 05 报告。恢复时以签发提交及其复验回执为准，D21 未批准。

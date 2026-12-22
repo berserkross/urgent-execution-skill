@@ -20,6 +20,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: node --test tests/lite/control.test.mjs
+      - run: node --test tests/lite/control.test.mjs tests/lite/approval.test.mjs
       - run: python -B tests/lite/validate.py
       - run: python -B tests/lite/installation.py

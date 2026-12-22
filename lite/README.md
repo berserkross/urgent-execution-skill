@@ -43,5 +43,5 @@ python -B lite/render.py
 
 - [行为契约](CONTRACT.md)定义通用语义和能力边界。
 - [验收手册](ACCEPTANCE.zh-CN.md)供真实宿主逐条验证，现有宿主与陌生宿主共用。
-- [协议向量](cases.json)可供后续原生适配使用。`node --test tests/lite/control.test.mjs` 用现有 Core 和 Lite 参考逻辑复跑，`python -B tests/lite/validate.py` 检查文本拼接与分发结构。离线通过只代表构件和协议夹具通过。
+- [协议向量](cases.json)可供后续原生适配使用。`node --test tests/lite/*.test.mjs` 检查独立协议参考和 L13 的离线事件判分。`python -B tests/lite/validate.py` 检查契约、路由和分发文本的一致性。真实宿主仍需按验收手册提供自己的证据。
 - `python -B tests/lite/installation.py` 验证预览、迁移、卸载、冲突处理与 ZIP 完整性。
