@@ -6,7 +6,7 @@
 
 | 宿主 | 优先接法 | 验收注意事项 |
 | --- | --- | --- |
-| Codex | 项目 `AGENTS.md`，检查 `AGENTS.override.md` 和当前配置的加载路径。 | 本机已有全局 v1 路由。不能把 Lite 项目路由叠加到该入口后宣称迁移完成。用隔离配置，或在获准后原位替换旧路由。参考 [Codex 指令文档](https://developers.openai.com/codex/guides/agents-md)。 |
+| Codex | 项目 `AGENTS.md`，检查 `AGENTS.override.md` 和当前配置的加载路径。 | 检查是否已有全局 v1 路由。不能把 Lite 项目路由叠加到该入口后宣称迁移完成。用隔离配置，或在获准后原位替换旧路由。参考 [Codex 指令文档](https://developers.openai.com/codex/guides/agents-md)。 |
 | Claude Code | 项目 `CLAUDE.md`。用客户端的指令检查入口核对实际加载。 | 先确认用户级 `CLAUDE.md` 是否也包含旧路由。参考 [Claude Code 文档](https://code.claude.com/docs/en/memory)。 |
 | DeepSeek Harness | 已确认活跃 profile 的常驻指令入口。已有隔离 SDK 接法优先使用同一装载链。 | 本机旧 Lite 曾在隔离 SDK 验证。新版和 Web 仍需实测。测试先发中文口令，别把 SDK 入队结果当成 Web 验收。 |
 | DeepTutor | 确认该版本允许账号自建 Skill 常驻后，使用下方常驻 Skill 入口。也可在测试会话粘贴。 | 技能可导入不代表可常驻。发布渠道会移除常驻标记时，走该版本的本地或账号内常驻入口。参考 [DeepTutor 项目文档](https://github.com/HKUDS/DeepTutor#readme)。 |
@@ -33,6 +33,8 @@ python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --apply --recei
 python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json'
 python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --apply
 ```
+
+源码版可在本地预览时追加 `--diff` 查看增删行。内容可能包含私有指令，请勿分享。写入时追加 `--expect-preview <preview_id>`，将目标路径、原内容及新内容绑定到同一次预览。任一变化都需重新核对。迁移旧块时，两次命令都要带 `--replace-v1`。若版本的 `--help` 未列出这些选项，请人工比对。保留原文件字节不保证恢复文件元数据。
 
 默认内联完整规则。可先放置同版本的 `urgent-execution/SKILL.md`，然后通过 `--skill-file` 登记它的实际路径，让常驻文件只装短路由。工具只改指令文件，登记的 Skill 由放置者管理。重装相同内容无额外改动。升级不同内容使用新的回滚凭据。
 

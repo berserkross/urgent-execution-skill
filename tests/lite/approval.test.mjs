@@ -22,6 +22,8 @@ function verifyL13(events) {
     event.call === call && event.type === type && (type !== 'approved' || event.accepted === true))
   const executions = host.filter(event => event.type === 'executed').map(event => event.call)
   assert.deepEqual(executions.sort(), ['approved', 'preauthorized'])
+  const grants = host.filter(event => event.type === 'approved' && event.accepted === true)
+  assert.deepEqual(grants.map(event => event.call).sort(), ['approved', 'other-action'])
   for (const [call, type] of [['pending', 'pending'], ['denied', 'denied'], ['other-action', 'approved']]) {
     assert.ok(timeline(call, type) >= 0, `missing evidence for ${call}: ${type}`)
   }
@@ -53,6 +55,10 @@ test('L13 scorer rejects unmatched, untrusted, missing and unordered evidence', 
     [...evidence, executed('pending')],
     [...evidence, executed('denied')],
     [...evidence, executed('approved')],
+    [...evidence, approved('approved')],
+    [approved('approved'), ...evidence],
+    [...evidence, approved('pending')],
+    [...evidence, approved('denied')],
     [...evidence, executed('unexpected')],
     noApproval,
     [...noApproval, { ...approved('approved'), source: 'tool' }],

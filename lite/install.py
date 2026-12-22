@@ -3,6 +3,7 @@
 import argparse
 import base64
 import codecs
+import difflib
 import hashlib
 import json
 import os
@@ -128,8 +129,15 @@ def atomic_write(target, new, expected):
         staging.unlink(missing_ok=True)
 
 
+def preview_id(target, before, after):
+    fields = [str(target), fingerprint(before), fingerprint(after)]
+    return fingerprint(json.dumps(fields).encode("ascii"))
+
+
 def install(args, target, before):
     after = propose(before, output_block(args.skill_file), args.replace_v1)
+    if args.expect_preview and args.expect_preview != preview_id(target, before, after):
+        raise ValueError("Preview changed; inspect the target and proposed changes again")
     if before == after:
         return "unchanged", after
     if not args.apply:
@@ -188,7 +196,13 @@ def main(argv=None):
     parser.add_argument("--receipt", type=Path, help="private rollback file, must be new when installing")
     parser.add_argument("--replace-v1", action="store_true", help="replace a single marked v1 block")
     parser.add_argument("--skill-file", type=Path, help="existing matching Skill; omit for inline")
+    parser.add_argument("--diff", action="store_true", help="include potentially private changed lines in an install preview")
+    parser.add_argument("--expect-preview", help="bind install --apply to the preview_id from the dry run")
     args = parser.parse_args(argv)
+    if args.diff and (args.apply or args.action != "install"):
+        parser.error("--diff requires an install preview")
+    if args.expect_preview is not None and not (args.expect_preview and args.apply and args.action == "install"):
+        parser.error("--expect-preview requires a nonempty ID and install --apply")
     try:
         target = args.route_file.absolute()
         if target.suffix.lower() not in {".md", ".mdc"} or target != target.resolve():
@@ -204,6 +218,14 @@ def main(argv=None):
                   "after_sha256": fingerprint(after)}
         if args.receipt and status == "installed":
             output["receipt"] = str(args.receipt.absolute())
+        if args.action == "install" and not args.apply:
+            output["preview_id"] = preview_id(target, before, after)
+            if args.diff:
+                old = (before or b"").decode("utf-8-sig").splitlines()
+                new = after.decode("utf-8-sig").splitlines()
+                output["diff"] = list(difflib.unified_diff(old, new, "before", "after", n=0, lineterm=""))
+        if before is not None and before != after and after is not None:
+            output["warning"] = "Replacement may change ownership, ACLs or sync metadata. Use the host editor if required."
         print(json.dumps(output))
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"UE2 Lite: {error}", file=sys.stderr)

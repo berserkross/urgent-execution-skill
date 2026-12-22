@@ -7,7 +7,7 @@
 ## 安装 v2 Lite
 
 1. [下载便携 ZIP 和 SHA-256 校验文件](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite)。
-2. 按[装配指南](lite/DEPLOY.zh-CN.md)操作，或把[安装 Prompt](lite/INSTALL-PROMPT.zh-CN.md)交给 Agent。应用变更前先确认宿主实际加载的指令入口。
+2. 按[安装指南](INSTALL.zh-CN.md)使用解压目录内的同版本文件，或把[安装 Prompt](lite/INSTALL-PROMPT.zh-CN.md)交给 Agent。应用变更前先确认宿主实际加载的指令入口。
 3. 只有自定义指令的宿主可粘贴[完整内联指令](lite/PASTE.zh-CN.md)。预览、回滚和各类入口见 [Lite 使用指南](lite/README.md)。
 
 ## 使用方式
@@ -20,7 +20,7 @@
 | Extra | `【急急如律令extra】` 或 `/urgent-extra` |
 | 关闭 | `【return 0】` 或 `/urgent-off` |
 
-新会话和新分叉默认关闭。普通开启会清除 Extra。切换模式后，已授权的工作继续，原有权限和审批规则保持有效。中文口令的 `extra` 后缀和完整的 `/urgent-extra` 只对 ASCII 字母忽略大小写。宿主拦截斜杠输入时，请用中文口令。
+新会话和新分叉默认关闭。普通开启会清除 Extra。切换模式后，已授权的工作继续，原有权限和审批规则保持有效。正式包 `v2.0-lite` 仅 Extra 忽略 ASCII 字母大小写。本分支所有口令均忽略 ASCII 字母大小写，`/URGENT` 和 `【RETURN 0】` 也会切换状态。跨版本使用时请写小写。宿主拦截斜杠输入时，请用中文口令。
 
 ## Extra 实例 · DeepSeek Harness（DSH）
 
@@ -40,11 +40,11 @@
 | B 结束后 | 已确认 `UE2-B`，开始 C。 |
 | 全部完成 | 三个标记均已确认，汇报总耗时约 78 秒。 |
 
-DSH 在工具调用之间发出更新，用户在最终答复前就能看到任务推进。本次没有测量提速，也未验证单次阻塞调用期间的实时播报。
+[三轮 DSH 实测](reports/dsh-lite.zh-CN.md)都有阶段间进度消息，仅上面这轮给出了整体时间范围。本次没有测量提速，也未验证单次阻塞调用期间的实时播报。
 
 ## 能力边界与参考资料
 
 - Lite 使用宿主已有的工具和进度通道，不改变模型速度设置，也没有已证实的提速结论。
 - [行为契约](lite/CONTRACT.md) · [宿主验收手册](lite/ACCEPTANCE.zh-CN.md) · [变更记录](CHANGELOG.md)
-- [旧版 v1.4 安装](INSTALL.zh-CN.md) · [v1.1.0 历史测速](benchmarks/2026-11-19/report.zh-CN.md) · [历史部署报告](reports/2026-11-19-installation-sync.zh-CN.md)
-- [贡献者索引与原生 v2 研发](TVS/README.md) · [MIT 许可证](LICENSE)
+- [旧版 v1.4 安装](legacy/INSTALL.zh-CN.md) · [v1.1.0 历史测速](benchmarks/2026-11-19/report.zh-CN.md) · [历史部署报告](reports/2026-11-19-installation-sync.zh-CN.md)
+- [发布前盲审](docs/AUDIT.zh-CN.md) · [DSH 设计](docs/DSH-Design.zh-CN.md) · [研发归档](https://github.com/berserkross/urgent-execution-skill/tree/docs-dev/TVS) · [MIT 许可证](LICENSE)
