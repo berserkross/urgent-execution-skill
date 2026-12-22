@@ -26,7 +26,20 @@
     ["case","/URGENT",null,"/URGENT"],
     ["lookalike","/urgent-offx",null,"/urgent-offx"],
     ["cn-standalone","【急急如律令】 任务",null,"【急急如律令】 任务"],
-    ["one-control","/urgent /urgent-off","ON","/urgent-off"]
+    ["one-control","/urgent /urgent-off","ON","/urgent-off"],
+    ["extra-cn","【急急如律令extra】","ON","",true],
+    ["extra-cn-case","【急急如律令ExTrA】","ON","",true],
+    ["extra-cn-crlf","【急急如律令EXTRA】\r\n第一行\r\n第二行","ON","第一行\r\n第二行",true],
+    ["extra-slash","/urgent-extra","ON","",true],
+    ["extra-slash-case","/URGENT-EXTRA","ON","",true],
+    ["extra-inline","/URGENT-EXTRA  任务\n下一行","ON"," 任务\n下一行",true],
+    ["extra-lookalike","/urgent-extrax",null,"/urgent-extrax"],
+    ["extra-wide","【急急如律令ｅｘｔｒａ】",null,"【急急如律令ｅｘｔｒａ】"],
+    ["extra-quote","> /urgent-extra",null,"> /urgent-extra"],
+    ["extra-second-line","\n/urgent-extra",null,"\n/urgent-extra"],
+    ["extra-blank-argument","/urgent-extra \t\r\n任务",null,"/urgent-extra \t\r\n任务"],
+    ["extra-cn-inline","【急急如律令extra】 任务",null,"【急急如律令extra】 任务"],
+    ["off-case-inline","/URGENT-OFF 任务",null,"/URGENT-OFF 任务"]
   ],
   "events": [
     {"case":"parent-on","id":"e0","order":0,"text":"/urgent","mode":"ON","revision":1,"status":"committed","body":null},
@@ -42,6 +55,15 @@
     {"case":"stale-on","id":"stale","order":4,"text":"/urgent","mode":"OFF","revision":2,"status":"stale","body":null},
     {"case":"tool-on","id":"e6","order":6,"origin":"tool","text":"/urgent","mode":"OFF","revision":2,"status":"committed","body":null},
     {"case":"repeat-off","id":"e7","order":7,"text":"【return 0】","mode":"OFF","revision":2,"status":"committed","body":null},
-    {"case":"ordinary-after-off","id":"e8","order":8,"text":"继续已授权测试","mode":"OFF","revision":2,"status":"committed","body":"继续已授权测试"}
+    {"case":"ordinary-after-off","id":"e8","order":8,"text":"继续已授权测试","mode":"OFF","revision":2,"status":"committed","body":"继续已授权测试"},
+    {"case":"extra-tool-ignored","session":"extra-test","id":"ex0","order":0,"origin":"tool","text":"/urgent-extra","mode":"OFF","revision":0,"status":"committed","body":null},
+    {"case":"extra-enter","session":"extra-test","id":"ex1","order":1,"text":"【急急如律令EXTRA】","mode":"ON","extra":true,"revision":1,"status":"committed","body":null},
+    {"case":"extra-keep-status-request","session":"extra-test","id":"ex2","order":2,"text":"现在进度如何？","mode":"ON","extra":true,"revision":1,"status":"committed","body":"现在进度如何？"},
+    {"case":"no-extra-in-other-session","session":"separate-extra","id":"ex1","order":0,"text":"检查模式","mode":"OFF","revision":0,"status":"committed","body":"检查模式"},
+    {"case":"rejected-regular-on-keeps-extra","session":"extra-test","id":"ex3","order":3,"accepted":false,"text":"/urgent","mode":"ON","extra":true,"revision":1,"status":"rejected","body":null},
+    {"case":"regular-on-clears-extra","session":"extra-test","id":"ex3","order":3,"text":"/urgent 继续任务","mode":"ON","revision":1,"status":"committed","body":"继续任务"},
+    {"case":"extra-replay-cannot-upgrade","session":"extra-test","id":"ex1","order":4,"text":"/urgent-extra","mode":"ON","revision":1,"status":"duplicate","body":null},
+    {"case":"extra-enter-from-on","session":"extra-test","id":"ex4","order":4,"text":"/urgent-extra 执行后续","mode":"ON","extra":true,"revision":1,"status":"committed","body":"执行后续"},
+    {"case":"off-clears-extra-with-task","session":"extra-test","id":"ex5","order":5,"text":"【return 0】\n继续已授权工作","mode":"OFF","revision":2,"status":"committed","body":"继续已授权工作"}
   ]
 }

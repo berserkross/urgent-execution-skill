@@ -2,6 +2,14 @@
 
 默认关闭，每个会话独立。用户可以用中文口令或斜杠口令切换。开启后优先缩短从接到需求到验证交付的时间，沿用宿主和用户的权限、配置与资源边界。
 
+| 同一会话的首行 | 效果 |
+| --- | --- |
+| `【急急如律令】` 或 `/urgent` | 普通 ON，尽早并行有收益的独立工作。若原先是 Extra，恢复普通进度节奏。 |
+| `【急急如律令extra】` 或 `/urgent-extra` | ON 加主动汇报，说明阶段进度、阻塞和有依据的预计时间范围。 |
+| `【return 0】` 或 `/urgent-off` | 恢复常规执行策略，继续已授权工作。 |
+
+Extra 为开发候选。宿主如果只在工具返回时允许发消息，汇报会等到检查点。纯 Lite 不注册原生斜杠命令。DSH Web 等入口可能拦截这些命令，请先用中文口令。已安装的旧候选和原生包不会随仓库文件自动更新。
+
 ## 试用入口
 
 把[安装 Prompt](INSTALL-PROMPT.zh-CN.md)交给宿主的安装 agent，连同这个目录，或提供能读取的来源。让它先说明该宿主的接入点，再按用户授权执行。可以手动选择下面任一入口。
@@ -24,4 +32,4 @@ python -B lite/render.py
 
 - [行为契约](CONTRACT.md)定义通用语义和能力边界。
 - [验收手册](ACCEPTANCE.zh-CN.md)供真实宿主逐条验证，现有宿主与陌生宿主共用。
-- [协议向量](cases.json)可由原生适配测试消费。`node --test tests/lite/control.test.mjs` 在本地 Core 上复跑，`python -B tests/lite/validate.py` 检查 Lite 文本拼接与分发结构。离线通过只代表构件和协议夹具通过。
+- [协议向量](cases.json)可供后续原生适配使用。`node --test tests/lite/control.test.mjs` 用现有 Core 和 Lite 参考逻辑复跑，`python -B tests/lite/validate.py` 检查文本拼接与分发结构。离线通过只代表构件和协议夹具通过。

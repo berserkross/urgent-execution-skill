@@ -44,6 +44,13 @@ class LiteDistribution(unittest.TestCase):
         off_rule = next(line for line in route.splitlines() if line.startswith("OFF 时"))
         self.assertIn(off_rule, inline)
 
+    def test_extra_is_present_in_both_installations(self):
+        for name in ("ROUTE.md", "PASTE.zh-CN.md"):
+            contents = (ROOT / name).read_text(encoding="utf-8")
+            for token in ("【急急如律令extra】", "/urgent-extra", "清除 Extra"):
+                self.assertIn(token, contents)
+        self.assertIn("## Extra 模式", (ROOT / "PASTE.zh-CN.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
