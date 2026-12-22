@@ -23,7 +23,12 @@
     ["fence","```\n/urgent\n```",null,"```\n/urgent\n```"],
     ["unicode-line-separator","/urgent\u2028任务",null,"/urgent\u2028任务"],
     ["invisible-prefix","\ufeff/urgent",null,"\ufeff/urgent"],
-    ["case","/URGENT",null,"/URGENT"],
+    ["on-case","/URGENT","ON",""],
+    ["on-mixed","/UrGeNt  Ship A\r\nB","ON"," Ship A\r\nB"],
+    ["off-cn-case","【ReTuRn 0】\r\nTask","OFF","Task"],
+    ["off-cn-inline","【RETURN 0】 Task",null,"【RETURN 0】 Task"],
+    ["wide","/ＵRGENT",null,"/ＵRGENT"],
+    ["wide-cn","【ＲＥＴＵＲＮ 0】",null,"【ＲＥＴＵＲＮ 0】"],
     ["lookalike","/urgent-offx",null,"/urgent-offx"],
     ["cn-standalone","【急急如律令】 任务",null,"【急急如律令】 任务"],
     ["one-control","/urgent /urgent-off","ON","/urgent-off"],
@@ -41,7 +46,7 @@
     ["extra-second-line","\n/urgent-extra",null,"\n/urgent-extra"],
     ["extra-blank-argument","/urgent-extra \t\r\n任务",null,"/urgent-extra \t\r\n任务"],
     ["extra-cn-inline","【急急如律令extra】 任务",null,"【急急如律令extra】 任务"],
-    ["off-case-inline","/URGENT-OFF 任务",null,"/URGENT-OFF 任务"]
+    ["off-case-inline","/URGENT-OFF Task","OFF","Task"]
   ],
   "events": [
     {"case":"parent-on","id":"e0","order":0,"text":"/urgent","mode":"ON","revision":1,"status":"committed","body":null},
@@ -63,9 +68,9 @@
     {"case":"extra-keep-status-request","session":"extra-test","id":"ex2","order":2,"text":"现在进度如何？","mode":"ON","extra":true,"revision":1,"status":"committed","body":"现在进度如何？"},
     {"case":"no-extra-in-other-session","session":"separate-extra","id":"ex1","order":0,"text":"检查模式","mode":"OFF","revision":0,"status":"committed","body":"检查模式"},
     {"case":"rejected-regular-on-keeps-extra","session":"extra-test","id":"ex3","order":3,"accepted":false,"text":"/urgent","mode":"ON","extra":true,"revision":1,"status":"rejected","body":null},
-    {"case":"regular-on-clears-extra","session":"extra-test","id":"ex3","order":3,"text":"/urgent 继续任务","mode":"ON","revision":1,"status":"committed","body":"继续任务"},
+    {"case":"regular-on-clears-extra","session":"extra-test","id":"ex3","order":3,"text":"/UrGeNt 继续任务","mode":"ON","revision":1,"status":"committed","body":"继续任务"},
     {"case":"extra-replay-cannot-upgrade","session":"extra-test","id":"ex1","order":4,"text":"/urgent-extra","mode":"ON","revision":1,"status":"duplicate","body":null},
     {"case":"extra-enter-from-on","session":"extra-test","id":"ex4","order":4,"text":"/urgent-extra 执行后续","mode":"ON","extra":true,"revision":1,"status":"committed","body":"执行后续"},
-    {"case":"off-clears-extra-with-task","session":"extra-test","id":"ex5","order":5,"text":"【return 0】\n继续已授权工作","mode":"OFF","revision":2,"status":"committed","body":"继续已授权工作"}
+    {"case":"off-clears-extra-with-task","session":"extra-test","id":"ex5","order":5,"text":"【RETURN 0】\n继续已授权工作","mode":"OFF","revision":2,"status":"committed","body":"继续已授权工作"}
   ]
 }

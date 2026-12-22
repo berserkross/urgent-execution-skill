@@ -14,6 +14,15 @@ END = "<!-- urgent-execution-v2-lite:end -->"
 
 
 class LiteDistribution(unittest.TestCase):
+    def test_case_rule_and_report_coverage(self):
+        for name in ("CONTRACT.md", "ROUTE.md", "PASTE.zh-CN.md", "README.md"):
+            self.assertIn("所有口令仅对 ASCII 字母忽略大小写，任务原文不变", (ROOT / name).read_text(encoding="utf-8"))
+        guide = (ROOT / "ACCEPTANCE.zh-CN.md").read_text(encoding="utf-8")
+        report = (ROOT.parent / "reports/dsh-lite.zh-CN.md").read_text(encoding="utf-8")
+        rows = r"(?m)^\| (L\d+) \|"
+        self.assertIn("L13", re.findall(rows, guide))
+        self.assertEqual(re.findall(rows, guide), re.findall(rows, report))
+
     def test_file_reading_route(self):
         route = (ROOT / "ROUTE.md").read_text(encoding="utf-8")
         self.assertTrue(route.startswith(BEGIN + "\n"))

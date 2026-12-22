@@ -6,7 +6,7 @@
 
 | 宿主 | 优先接法 | 验收注意事项 |
 | --- | --- | --- |
-| Codex | 项目 `AGENTS.md`，检查 `AGENTS.override.md` 和当前配置的加载路径。 | 本机已有全局 v1 路由。不能把 Lite 项目路由叠加到该入口后宣称迁移完成。用隔离配置，或在获准后原位替换旧路由。参考 [Codex 指令文档](https://developers.openai.com/codex/guides/agents-md)。 |
+| Codex | 项目 `AGENTS.md`，检查 `AGENTS.override.md` 和当前配置的加载路径。 | 检查是否已有全局 v1 路由。不能把 Lite 项目路由叠加到该入口后宣称迁移完成。用隔离配置，或在获准后原位替换旧路由。参考 [Codex 指令文档](https://developers.openai.com/codex/guides/agents-md)。 |
 | Claude Code | 项目 `CLAUDE.md`。用客户端的指令检查入口核对实际加载。 | 先确认用户级 `CLAUDE.md` 是否也包含旧路由。参考 [Claude Code 文档](https://code.claude.com/docs/en/memory)。 |
 | DeepSeek Harness | 已确认活跃 profile 的常驻指令入口。已有隔离 SDK 接法优先使用同一装载链。 | 本机旧 Lite 曾在隔离 SDK 验证。新版和 Web 仍需实测。测试先发中文口令，别把 SDK 入队结果当成 Web 验收。 |
 | DeepTutor | 确认该版本允许账号自建 Skill 常驻后，使用下方常驻 Skill 入口。也可在测试会话粘贴。 | 技能可导入不代表可常驻。发布渠道会移除常驻标记时，走该版本的本地或账号内常驻入口。参考 [DeepTutor 项目文档](https://github.com/HKUDS/DeepTutor#readme)。 |
@@ -23,16 +23,18 @@
 解包后，在包含 `install.py` 的目录运行。使用 Python 3.10 及以上，不需要下载依赖。以下均为示例路径。
 
 ```powershell
-# 预览。只输出文件路径、状态和内容摘要。
-python -B install.py install --route-file 'D:\sandbox\AGENTS.md'
+# 本地查看增删行，勿外发可能含私有指令的差异。
+python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --diff
 
 # 确认目标与权限后才写入。回滚凭据包含原始规则，放在私有目录。
-python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --apply --receipt 'D:\private\ue2-test.json'
+python -B install.py install --route-file 'D:\sandbox\AGENTS.md' --apply --receipt 'D:\private\ue2-test.json' --expect-preview REPLACE_WITH_PREVIEW_ID
 
 # 先预览回滚，确认后执行。安装后若有任何额外修改，脚本会停止自动回滚。
-python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json'
-python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --apply
+python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --diff
+python -B install.py rollback --route-file 'D:\sandbox\AGENTS.md' --receipt 'D:\private\ue2-test.json' --apply --expect-preview REPLACE_WITH_ROLLBACK_PREVIEW_ID
 ```
+
+用各自预览返回的 `preview_id` 替换示例值。写入会核对目标路径与变更前后的内容。回滚还会核对凭据路径和原始字节，写入前必须提供回滚预览 ID。回滚预览会列明操作，`restore-file` 表示恢复原文件，`delete-file` 表示删除安装时新建的文件。只使用自己生成并私下保管的凭据，内含的摘要无法认证来源。迁移旧块时，两次安装命令都要带 `--replace-v1`。若旧版不支持这些参数，请使用同包文档并人工比对。保留原文件字节不保证恢复文件元数据。
 
 默认内联完整规则。可先放置同版本的 `urgent-execution/SKILL.md`，然后通过 `--skill-file` 登记它的实际路径，让常驻文件只装短路由。工具只改指令文件，登记的 Skill 由放置者管理。重装相同内容无额外改动。升级不同内容使用新的回滚凭据。
 
