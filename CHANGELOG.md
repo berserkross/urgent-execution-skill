@@ -5,6 +5,23 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [2.0 Lite] - 2026-12-22
+
+### Added
+
+- 发布跨宿主 Markdown-first Lite 包，包含普通 ON、Extra 进度汇报、单会话状态语义、安装说明与通用验收手册。
+- 新增预览优先、凭据回滚的 Lite 安装与打包工具。
+- 为 Lite 提供独立协议夹具和离线 CI 检查，不依赖尚未发布的原生适配器。
+
+### Changed
+
+- 中英文 README 将 v2 Lite 标为当前发布版本，并说明根目录安装器继续兼容 v1.4。
+- 明确 Lite 的宿主能力、并行、进度播报和实测性能边界。
+
+### Scope
+
+- 本版不包含宿主原生事件适配、可信来源认证、原生速度控制或经验证的提速结论。完整原生 UE2 v2 仍需后续开发与验收。
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
@@ -69,10 +86,7 @@
 
 ## [Unreleased]
 
-### Added
-
-- 发布 2026-11-19 四宿主安装同步报告与机器可读清单，记录 Codex、Claude Code、DeepSeek Harness、DeepTutor 和共享 Agent 镜像的版本、哈希、路由、验证边界与回滚方式。
-- README 中英文版增加最新部署检查入口，并明确同步验证不等于原生 Fast 或严格消息来源认证。
+No unreleased changes.
 
 ## [1.1.0] - 2026-11-19
 
@@ -80,6 +94,8 @@
 
 ### Added
 
+- 发布 2026-11-19 四宿主安装同步报告与机器可读清单，记录 Codex、Claude Code、DeepSeek Harness、DeepTutor 和共享 Agent 镜像的版本、哈希、路由、验证边界与回滚方式。
+- README 中英文版增加部署检查入口，并明确同步验证不等于原生 Fast 或严格消息来源认证。
 - README 增加“为什么用这个口令”一节，说明低频词、全角中括号与首行独占的误触发防护。
 - README 补充安装验证措辞的澄清。
 - `INSTALL.md` / `INSTALL.zh-CN.md`：四宿主手动安装步骤与 Agent 自安装 prompt。

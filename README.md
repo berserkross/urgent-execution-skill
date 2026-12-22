@@ -2,11 +2,15 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-> A session-scoped execution-speed skill for AI agents: one line to turn it on, one line to turn it off.
+> A portable, session-scoped execution policy for AI agents, with ordinary and Extra progress-reporting modes.
 
-![version](https://img.shields.io/badge/version-1.4.0-blue)
+![version](https://img.shields.io/badge/version-2.0%20Lite-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
+
+**v2 Lite is the current portable release.** It adds the opt-in Extra progress mode and a preview-first, rollback-capable installer for Markdown instruction routes. See the [v2 Lite guide](lite/README.md) and [deployment instructions](lite/DEPLOY.zh-CN.md). The legacy `installer/install.py` still installs the compatible v1.4 skill.
+
+This is the cross-host Lite release. Native DSH/Claude adapters and measured performance gains are separate development work. Markdown policy cannot add host capabilities, guarantee live updates during a blocked tool call, or prove speedups.
 
 ## What it is
 
@@ -14,6 +18,7 @@
 
 - OFF by default.
 - When the first physical line of a new message from the user is exactly `【急急如律令】` or `/urgent`, the current session turns ON. `/urgent` may be followed by one ASCII space and the task.
+- When the first physical line is `【急急如律令extra】` or `/urgent-extra`, the current session turns ON with Extra progress reporting. The `extra` suffix and complete slash token ignore ASCII letter case.
 - When the first physical line is exactly `【return 0】` or `/urgent-off`, it turns OFF.
 - New sessions and new forks start OFF; other sessions are unaffected.
 - Reading, installing, quoting, or auto-discovering this skill does not activate it.
@@ -24,10 +29,10 @@ When ON, the skill asks the agent to minimize time-to-verified-delivery while me
 
 - **Session-scoped**: ON/OFF affects only the current session.
 - **First-line protocol**: only an exact first physical line switches state; commands in the body, quotes, or code blocks do not.
-- **Dual tokens**: the Chinese phrase and `/urgent` are equivalent; use whichever you prefer.
-- **Shared core**: one `SKILL.md`, adaptable to Claude Code, DeepSeek Harness, OpenAI Codex, and DeepTutor.
+- **Three controls**: Chinese and slash tokens for ordinary ON, Extra ON, and OFF. Hosts may intercept slash input.
+- **Shared Lite core**: one Markdown Skill, with host-specific routes where available and an inline option for instruction-only hosts.
+- **Measured boundaries**: best-effort message-origin handling on prompt-only hosts; no host-native state, timing, or performance guarantee.
 - **Reversible install**: a skill file plus a short route; delete them to roll back.
-- **Honest levels**: distinguishes strict adaptation from best-effort adaptation.
 
 ## Repository layout
 
@@ -39,6 +44,10 @@ When ON, the skill asks the agent to minimize time-to-verified-delivery while me
 ├── INSTALL.zh-CN.md   # 安装指南（中文）
 ├── LICENSE
 ├── CHANGELOG.md
+├── lite/              # v2 Lite release, installer, package and acceptance guide
+│   ├── DEPLOY.zh-CN.md
+│   ├── install.py
+│   └── urgent-execution/SKILL.md
 ├── .gitignore
 ├── 02-编写迭代与验证报告.md
 ├── 03-通用安装交付文档.md
@@ -52,7 +61,23 @@ When ON, the skill asks the agent to minimize time-to-verified-delivery while me
 
 > The two documents remain at the repository root so that path references inside `SKILL.md` stay valid and the hashes of installed copies do not change.
 
-## Quick start (installer)
+## Quick start (v2 Lite)
+
+Get the v2 Lite files from this repository or the [portable release package](lite/README.md). From the extracted package, first preview the change to the host's confirmed Markdown instruction file:
+
+```powershell
+python -B lite/install.py install --route-file '<confirmed path to AGENTS.md, CLAUDE.md, or host rule file>'
+```
+
+Review the output and destination. To install, provide a private, new rollback-receipt path:
+
+```powershell
+python -B lite/install.py install --route-file '<confirmed instruction file>' --apply --receipt '<private path>\ue2-lite.json'
+```
+
+The installer writes only that route file. It does not discover or edit host settings, install the Skill file, or change model and permission settings. Use the host-specific entry and rollback details in [DEPLOY.zh-CN.md](lite/DEPLOY.zh-CN.md). Hosts without a persistent instruction file can use the inline route and policy from [PASTE.zh-CN.md](lite/PASTE.zh-CN.md).
+
+## Legacy installer (v1.4 compatibility)
 
 The repository ships a single-file installer, `installer/install.py`, using only the Python standard library. Three token sets × two scopes give six ways to install:
 
@@ -145,7 +170,9 @@ OpenClaw, JetBrains Junie, Amp (Sourcegraph), Factory Droid, and goose also read
 
 Full manual steps for each host: [INSTALL.md](INSTALL.md).
 
-## Let your agent install it
+## Let your agent install v1.4
+
+For v2 Lite, use the separate [host-aware installation prompt](lite/INSTALL-PROMPT.zh-CN.md). The prompt below targets the legacy v1.4 skill and installer.
 
 Copy this prompt into the agent you are running (Claude Code, DSH, Codex, or DeepTutor). It installs only for that harness; run it once in each harness if you want all four.
 
@@ -177,6 +204,18 @@ Turn the current session ON (either form):
 ```text
 /urgent
 ```
+
+Turn on Extra progress reporting:
+
+```text
+【急急如律令extra】
+```
+
+```text
+/urgent-extra
+```
+
+The first-line rule still applies. The ASCII `extra` suffix and complete `/urgent-extra` token are case-insensitive. In the same session, an ordinary ON token clears Extra; OFF clears both modes.
 
 You may also put the task on the same first line:
 
@@ -253,7 +292,7 @@ Minimal checks (the full A01–A20 matrix is in [02-编写迭代与验证报告.
 
 ## Versioning
 
-Current version: **1.4.0**. See [CHANGELOG.md](CHANGELOG.md). The skill core is still 1.2.0; 1.3.0 added the 3×2 installer, 1.4.0 adds generic installation, and neither changes token semantics.
+Current release: **v2.0 Lite**. See [CHANGELOG.md](CHANGELOG.md). The root `urgent-execution/` skill and `installer/install.py` remain available for v1.4-compatible installs. The Lite installer and shared release files live under `lite/`.
 
 ## Contributing
 
@@ -267,7 +306,10 @@ Issues and pull requests are welcome. If you change the activation protocol or e
 
 The Chinese README is at [README.zh-CN.md](README.zh-CN.md), and the Chinese installation guide is at [INSTALL.zh-CN.md](INSTALL.zh-CN.md). The detailed installation and validation documents are currently in Chinese: [03-通用安装交付文档.md](03-通用安装交付文档.md) and [02-编写迭代与验证报告.md](02-编写迭代与验证报告.md).
 
-### Native Fast and workflow speed
+## Historical v1.x speed and deployment records
+
+The following measurements and deployment records predate v2 Lite. They describe earlier versions and do not establish v2 Lite performance or current host installation state.
+
 
 The core is portable to agents that can load Markdown instructions. The four documented hosts are examples. Another host can connect the same activation protocol to its own instruction entry point.
 
@@ -279,7 +321,7 @@ For custom Codex app-server clients, see [the optional turn parameter helper](ad
 
 In a Claude Code test through a DeepSeek V4 Pro gateway, the median time to finish a fixed 320-token answer was 4.30 s without the skill and 6.26 s on first activation (five runs per condition). Visible output took 1.30 s and 1.31 s respectively. Two resumed file-review trials returned the correct numbers but skipped the requested reread. The DSH and DeepTutor samples were too small to establish a speed effect. [Full report (Chinese)](benchmarks/2026-11-19/report.zh-CN.md) · [Per-trial data](benchmarks/2026-11-19/trials.csv)
 
-## Latest installation check
+## Historical installation check
 
 On 2026-11-19, the 1.1.0 core was synchronized from commit `574da68` into Codex, Claude Code, DeepSeek Harness, DeepTutor, and the shared agent mirror. Installed copies matched the published SHA-256; the protocol validator passed 45/45 checks, the Fast parameter matrix passed 40/40, and DeepTutor's skill service enumerated both the core and always-on router. The report also records the remaining per-host reload checks and the risk that added workflow and token overhead can slow short tasks. [Deployment report](reports/2026-11-19-installation-sync.md) · [Machine-readable manifest](reports/2026-11-19-installation-sync.json)
 

@@ -1,0 +1,56 @@
+"""Check distribution data without writing files or starting a real host."""
+
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2] / "lite"
+BEGIN = "<!-- urgent-execution-v2-lite:begin -->"
+END = "<!-- urgent-execution-v2-lite:end -->"
+
+
+class LiteDistribution(unittest.TestCase):
+    def test_file_reading_route(self):
+        route = (ROOT / "ROUTE.md").read_text(encoding="utf-8")
+        self.assertTrue(route.startswith(BEGIN + "\n"))
+        self.assertTrue(route.rstrip().endswith(END))
+        self.assertEqual(route.count("{{SKILL_PATH}}"), 1)
+        self.assertNotIn("<!-- urgent-execution:begin -->", route)
+        skill = (ROOT / "urgent-execution/SKILL.md").read_text(encoding="utf-8")
+        self.assertTrue(skill.startswith("---\nname: urgent-execution\ndescription: "))
+
+    def test_cli_outputs_exact_copy_paste_release(self):
+        payload = subprocess.check_output([sys.executable, "-B", str(ROOT / "render.py")])
+        copy_paste = (ROOT / "PASTE.zh-CN.md").read_text(encoding="utf-8")
+        self.assertEqual(payload.decode("utf-8"), copy_paste)
+        self.assertTrue(copy_paste.startswith(BEGIN + "\n"))
+        self.assertTrue(copy_paste.endswith("\n" + END + "\n"))
+        self.assertEqual(copy_paste.count(BEGIN), 1)
+        self.assertEqual(copy_paste.count(END), 1)
+        self.assertNotIn("{{SKILL_PATH}}", copy_paste)
+        self.assertNotIn("name: urgent-execution", copy_paste)
+
+    def test_inline_keeps_route_and_policy(self):
+        route = (ROOT / "ROUTE.md").read_text(encoding="utf-8")
+        skill = (ROOT / "urgent-execution/SKILL.md").read_text(encoding="utf-8")
+        policy = skill.split("\n---\n", 1)[1].strip()
+        inline = (ROOT / "PASTE.zh-CN.md").read_text(encoding="utf-8")
+        route_rules = route.split("\n在 ON 时读取", 1)[0]
+        self.assertTrue(inline.startswith(route_rules + "\n"))
+        self.assertEqual(inline.count(policy), 1)
+        self.assertIn("在 ON 时应用下方执行策略", inline)
+        off_rule = next(line for line in route.splitlines() if line.startswith("OFF 时"))
+        self.assertIn(off_rule, inline)
+
+    def test_extra_is_present_in_both_installations(self):
+        for name in ("ROUTE.md", "PASTE.zh-CN.md"):
+            contents = (ROOT / name).read_text(encoding="utf-8")
+            for token in ("【急急如律令extra】", "/urgent-extra", "清除 Extra"):
+                self.assertIn(token, contents)
+        self.assertIn("## Extra 模式", (ROOT / "PASTE.zh-CN.md").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

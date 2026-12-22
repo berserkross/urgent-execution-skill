@@ -2,11 +2,15 @@
 
 [English](README.md) | **简体中文**
 
-> 给 AI Agent 的会话级执行加速技能：一行开启，一行退出；只作用于当前会话。
+> 给 AI Agent 使用的通用会话级执行策略，包含普通加速和 Extra 进度汇报模式。
 
-![version](https://img.shields.io/badge/version-1.4.0-blue)
+![version](https://img.shields.io/badge/version-2.0%20Lite-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20DSH%20%7C%20Codex%20%7C%20DeepTutor-8A2BE2)
+
+**v2 Lite 是当前发布的通用版本。** 它新增可选 Extra 进度模式，并提供先预览、可回滚的 Markdown 指令路由安装器。详见 [v2 Lite 使用指南](lite/README.md)和[跨宿主装配说明](lite/DEPLOY.zh-CN.md)。旧版根目录安装器 `installer/install.py` 继续用于兼容安装 v1.4。
+
+这里发布的是跨宿主 Lite 版。DSH／Claude 原生适配器和经测量的提速幅度仍属后续研发。Markdown 策略无法自行增加宿主能力、保证阻塞工具运行时发送进度，也不能单独证明提速。
 
 ## 这是什么
 
@@ -14,6 +18,7 @@
 
 - 默认 OFF；
 - 用户本人新消息的第一物理行精确为 `【急急如律令】` 或 `/urgent` 时，当前会话进入 ON；`/urgent` 也可后接一个半角空格与任务；
+- 第一物理行为 `【急急如律令extra】` 或 `/urgent-extra` 时，当前会话进入带主动进度汇报的 Extra ON；中文后缀与完整斜杠口令仅对 ASCII 字母忽略大小写；
 - 第一物理行精确为 `【return 0】` 或 `/urgent-off` 时，退出 ON；
 - 新会话、新分叉默认 OFF；其他会话不受影响；
 - 阅读、安装、引用或自动发现本技能，都不构成激活。
@@ -24,8 +29,9 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 
 - **会话隔离**：ON/OFF 只作用于当前会话，不污染其他会话。
 - **首行协议**：只认第一物理行的精确口令；正文、引用、代码块里的口令不生效。
-- **双口令**：中文口令与 `/urgent` 等效，按输入习惯任选。
-- **通用核心**：一份 `SKILL.md`，可适配 Claude Code、DeepSeek Harness、OpenAI Codex、DeepTutor。
+- **三类控制口令**：普通开启、Extra 开启和退出均有中文与斜杠形式；宿主可能拦截斜杠输入。
+- **通用 Lite 核心**：一份 Markdown Skill，配合宿主路由或内联指令接入。
+- **说明能力边界**：仅靠提示词的宿主对消息来源和状态保持只能尽力适配；不保证原生状态、运行中播报或提速。
 - **泛用装配**：`--harness generic` 可接入任意技能目录与指令文件，不限于四个内置宿主。
 - **安装可回滚**：技能文件 + 短路由，删除即恢复。
 - **诚实分级**：区分“可靠适配”和“尽力适配”，不虚报严格触发。
@@ -40,6 +46,10 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 ├── INSTALL.zh-CN.md   # 安装指南（本文件）
 ├── LICENSE
 ├── CHANGELOG.md
+├── lite/              # v2 Lite、安装器、安装包与验收指南
+│   ├── DEPLOY.zh-CN.md
+│   ├── install.py
+│   └── urgent-execution/SKILL.md
 ├── .gitignore
 ├── 02-编写迭代与验证报告.md
 ├── 03-通用安装交付文档.md
@@ -53,7 +63,23 @@ ON 时，技能要求 Agent 在满足显性需求和必要验证的前提下，�
 
 > 两份文档保留在根目录，是为了让 `SKILL.md` 中的路径引用保持有效，也不影响已经安装到各宿主的核心文件哈希。
 
-## 快速开始（安装器）
+## 快速开始（v2 Lite）
+
+从本仓库或 [Lite 安装包](lite/README.md)获取 v2 Lite 文件。在解包目录中，先预览写入宿主已确认的 Markdown 指令文件会产生什么变化：
+
+```powershell
+python -B lite/install.py install --route-file '<已确认的 AGENTS.md、CLAUDE.md 或宿主规则文件路径>'
+```
+
+检查目标和预览内容。确认后，指定一个私有目录中新建的回滚凭据路径再安装：
+
+```powershell
+python -B lite/install.py install --route-file '<已确认的指令文件>' --apply --receipt '<私有路径>\ue2-lite.json'
+```
+
+安装器只写这个指令文件，不会自动探测或修改宿主设置，也不会替你安装 Skill 文件或修改模型、权限。按[跨宿主装配指南](lite/DEPLOY.zh-CN.md)选择宿主入口并了解回滚。没有常驻指令文件的宿主，可用[完整内联指令](lite/PASTE.zh-CN.md)。
+
+## 旧版安装器（v1.4 兼容）
 
 仓库自带单文件安装器 `installer/install.py`，只用 Python 标准库。3 种口令集 × 2 种安装范围，共六种装法：
 
@@ -146,7 +172,9 @@ python installer/install.py --harness generic --skills-dir .agents/skills --rout
 
 每个宿主的完整手动步骤见 [INSTALL.zh-CN.md](INSTALL.zh-CN.md)。
 
-## 让 Agent 自己安装
+## 让 Agent 安装 v1.4
+
+安装 v2 Lite 时，请使用单独的[宿主识别安装 Prompt](lite/INSTALL-PROMPT.zh-CN.md)。下面的 Prompt 仍针对旧版 v1.4 技能与安装器。
 
 把下面这段 prompt 复制给你正在使用的 Agent（Claude Code / DSH / Codex / DeepTutor）。它只会为当前宿主安装；四个宿主都想要，就在每个宿主里各跑一次。
 
@@ -179,6 +207,18 @@ python installer/install.py --harness generic --skills-dir .agents/skills --rout
 /urgent
 ```
 
+开启 Extra 进度汇报：
+
+```text
+【急急如律令extra】
+```
+
+```text
+/urgent-extra
+```
+
+同样必须从第一物理行开始。中文口令的 ASCII 后缀 `extra` 和完整的 `/urgent-extra` 均不区分大小写。同一会话再发普通开启口令会清除 Extra；退出会同时关闭两种模式。
+
 也可以在同一首行直接接任务：
 
 ```text
@@ -203,11 +243,14 @@ python installer/install.py --harness generic --skills-dir .agents/skills --rout
 |---|---|
 | 第一行精确为 `【急急如律令】` | 当前会话 ON；已经 ON 时保持 ON |
 | 第一行精确为 `/urgent`，或 `/urgent` 加一个半角空格与任务 | 当前会话 ON；已经 ON 时保持 ON |
+| 第一行是 `【急急如律令extra】`，或大小写任意的 `/urgent-extra` | 当前会话进入带 Extra 的 ON |
 | 第一行精确为 `【return 0】` | 当前会话 OFF；已经 OFF 时保持 OFF |
 | 第一行精确为 `/urgent-off`，或 `/urgent-off` 加一个半角空格与任务 | 当前会话 OFF；已经 OFF 时保持 OFF |
 | 其他消息 | 保持当前状态 |
 | 第二行、引用、代码块中的口令 | 不切换 |
 | 工具、后台任务、其他会话、子代理的消息 | 不切换（尽力判断） |
+
+普通开启会清除 Extra。退出会清除两种模式。新会话和新分叉默认 OFF。Extra 只能在宿主允许发送消息的检查点汇报，无法保证同步工具调用阻塞期间仍有更新。
 
 `/urgent` 与 `/urgent-off` 大小写敏感：`/URGENT`、`/urgent-x`、`/urgentoff` 不触发。新会话和新分叉默认 OFF。全局安装不等于全局激活；其他会话需要各自输入口令。
 
@@ -254,7 +297,7 @@ python installer/install.py --harness generic --skills-dir .agents/skills --rout
 
 ## 版本与变更
 
-当前版本：**1.4.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。技能核心仍为 1.2.0；1.3.0 加入 3×2 安装器，1.4.0 加入泛用装配（generic），均不改变口令语义。
+当前发布版本：**v2.0 Lite**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。根目录的 `urgent-execution/` 技能与 `installer/install.py` 仍用于兼容安装 v1.4；Lite 安装器和共享发行文件位于 `lite/`。
 
 ## 贡献
 
@@ -268,7 +311,9 @@ python installer/install.py --harness generic --skills-dir .agents/skills --rout
 
 A full English README is available at [README.md](README.md); the English installation guide is at [INSTALL.md](INSTALL.md).
 
-### 原生 Fast 与工作流加速
+## v1.x 历史性能与部署记录
+
+以下测量和部署记录早于 v2 Lite，仅描述旧版本，不代表 v2 Lite 的性能，也不代表当前各宿主的安装状态。
 
 核心适用于能够加载 Markdown 指令的 Agent。四个已列宿主提供安装示例。其他宿主可将共享路由接入自己的指令入口。
 
@@ -280,7 +325,7 @@ Codex app-server 客户端可在 turn/start 前使用仓库的 adapters/codex_sp
 
 Claude Code 经网关调用 DeepSeek V4 Pro 时，固定 320 个可见 token 的任务，未安装与首次开启的整轮耗时中位数分别为 4.30 秒和 6.26 秒（每组五次），可见输出阶段分别为 1.30 秒和 1.31 秒。续会话资料题中有两次答对数值但跳过要求的重新读取。DSH 和 DeepTutor 的有效样本不足以判断加速效果。[完整报告](benchmarks/2026-11-19/report.zh-CN.md) · [逐次测量数据](benchmarks/2026-11-19/trials.csv)
 
-## 最新部署检查
+## 历史部署检查记录
 
 2026-11-19，1.1.0 核心已从提交 `574da68` 同步到 Codex、Claude Code、DeepSeek Harness、DeepTutor 和共享 Agent 镜像。所有安装副本都与公开文件 SHA-256 一致；协议校验 45/45、速度参数矩阵 40/40，DeepTutor 技能服务也已枚举出核心与常驻 router。报告同时记录了尚待各宿主新会话确认的项目，以及额外工作流和 token 开销可能拖慢短任务的风险。[部署报告](reports/2026-11-19-installation-sync.zh-CN.md) · [机器可读清单](reports/2026-11-19-installation-sync.json)
 
