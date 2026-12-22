@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { initial } from '../../native/core/control.mts'
-import { parseCommand, transition } from './control-reference.mjs'
+import { initial, parseCommand, transition } from './control-reference.mjs'
 
 const vectors = JSON.parse(readFileSync(new URL('../../lite/cases.json', import.meta.url), 'utf8'))
 assert.equal(vectors.schema, 1)

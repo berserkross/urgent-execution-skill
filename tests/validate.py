@@ -159,7 +159,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (tmp / "skills" / "urgent-execution" / "SKILL.md").is_file()
     assert (tmp / "skills" / "urgent-execution-router" / "SKILL.md").is_file()
     text = (tmp / "AGENTS.md").read_text(encoding="utf-8")
-    assert installer.BEGIN in text and str(tmp / "skills" / "urgent-execution" / "SKILL.md") in text
+    skill_path = str((tmp / "skills" / "urgent-execution" / "SKILL.md").resolve())
+    assert installer.BEGIN in text and skill_path in text
     installer.uninstall_host("generic", paths, False)
     assert not (tmp / "skills" / "urgent-execution").exists()
     assert not (tmp / "skills" / "urgent-execution-router").exists()

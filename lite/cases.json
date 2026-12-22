@@ -30,6 +30,8 @@
     ["extra-cn","【急急如律令extra】","ON","",true],
     ["extra-cn-case","【急急如律令ExTrA】","ON","",true],
     ["extra-cn-crlf","【急急如律令EXTRA】\r\n第一行\r\n第二行","ON","第一行\r\n第二行",true],
+    ["extra-cn-cr","【急急如律令extra】\r任务\r下一步","ON","任务\r下一步",true],
+    ["extra-slash-lf","/urgent-extra\n任务","ON","任务",true],
     ["extra-slash","/urgent-extra","ON","",true],
     ["extra-slash-case","/URGENT-EXTRA","ON","",true],
     ["extra-inline","/URGENT-EXTRA  任务\n下一行","ON"," 任务\n下一行",true],

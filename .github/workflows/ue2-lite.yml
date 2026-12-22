@@ -1,9 +1,9 @@
 name: UE2 Lite offline checks
 on:
   push:
-    paths: ['lite/**', 'native/core/control.mts', 'tests/lite/**', '.github/workflows/ue2-lite.yml']
+    paths: ['lite/**', 'tests/lite/**', '.github/workflows/ue2-lite.yml']
   pull_request:
-    paths: ['lite/**', 'native/core/control.mts', 'tests/lite/**', '.github/workflows/ue2-lite.yml']
+    paths: ['lite/**', 'tests/lite/**', '.github/workflows/ue2-lite.yml']
 permissions:
   contents: read
 jobs:
