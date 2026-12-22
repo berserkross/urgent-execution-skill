@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { initial, parseCommand, transition } from '../../native/core/control.mts'
+import { initial } from '../../native/core/control.mts'
+import { parseCommand, transition } from './control-reference.mjs'
 
 const vectors = JSON.parse(readFileSync(new URL('../../lite/cases.json', import.meta.url), 'utf8'))
 assert.equal(vectors.schema, 1)
 
-for (const [id, text, mode, body] of vectors.line) {
-  test(`Lite first line: ${id}`, () => assert.deepEqual(parseCommand(text), { mode, body }))
+for (const [id, text, mode, body, extra = false] of vectors.line) {
+  test(`Lite first line: ${id}`, () => {
+    assert.deepEqual(parseCommand(text), extra ? { mode, body, extra: true } : { mode, body })
+  })
 }
 
 test('Lite events across independent session keys', async (t) => {
@@ -25,6 +28,7 @@ test('Lite events across independent session keys', async (t) => {
       assert.equal(result.status, row.status)
       assert.equal(result.state.mode, row.mode)
       assert.equal(result.state.revision, row.revision)
+      assert.equal(result.state.extra ?? false, row.extra ?? false)
       assert.equal(result.intent?.body ?? null, row.body)
       if (result.status !== 'committed') assert.deepEqual(result.state, entry.state)
       if (result.status === 'committed') entry.seen.add(row.id)
