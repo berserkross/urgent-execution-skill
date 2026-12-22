@@ -1,6 +1,8 @@
 """Check distribution data without writing files or starting a real host."""
 
+import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import unittest
@@ -50,6 +52,35 @@ class LiteDistribution(unittest.TestCase):
             for token in ("【急急如律令extra】", "/urgent-extra", "清除 Extra"):
                 self.assertIn(token, contents)
         self.assertIn("## Extra 模式", (ROOT / "PASTE.zh-CN.md").read_text(encoding="utf-8"))
+
+    def test_contract_aliases_match_route_inline_and_vectors(self):
+        contract = (ROOT / "CONTRACT.md").read_text(encoding="utf-8")
+        vectors = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
+
+        def aliases(line):
+            return list(dict.fromkeys(re.findall(r"`(【[^】]+】|/[a-z-]+)`", line)))
+
+        expected = {}
+        for label, mode, extra in (("开启", "ON", False), ("Extra", "ON", True), ("退出", "OFF", False)):
+            row, = (line for line in contract.splitlines() if line.startswith(f"| {label} |"))
+            tokens = aliases(row)
+            self.assertEqual(len(tokens), 2, row)
+            for alias in tokens:
+                self.assertNotIn(alias, expected)
+                expected[alias] = (mode, extra)
+        self.assertEqual(len(expected), 6)
+        for name in ("ROUTE.md", "PASTE.zh-CN.md"):
+            route = (ROOT / name).read_text(encoding="utf-8")
+            mode_line, = (line for line in route.splitlines() if "进入普通 ON" in line)
+            for label, state in (("进入普通 ON", ("ON", False)),
+                                 ("开启 Extra", ("ON", True)),
+                                 ("关闭", ("OFF", False))):
+                clause, = (part for part in mode_line.split("。") if label in part)
+                self.assertEqual(aliases(clause), [token for token in expected if expected[token] == state])
+        for alias, (mode, extra) in expected.items():
+            row, = (row for row in vectors["line"] if row[1] == alias)
+            self.assertEqual((row[2], row[3], row[4] if len(row) > 4 else False),
+                             (mode, "", extra), row)
 
 
 if __name__ == "__main__":

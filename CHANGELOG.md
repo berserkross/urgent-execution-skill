@@ -5,6 +5,12 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+- 简化中英文首页，加入 DSH Extra 实例，保留 v1.4 兼容入口和历史测速。
+- 明确 Lite 行为契约，增加口令一致性与合成审批轨迹检查。
+- 整理原生 v2 研发索引，留下 DSH 接入设计与离线验收口径。
+
 ## [2.0 Lite] - 2026-12-22
 
 ### Added
@@ -83,10 +89,6 @@
 
 - `/urgent` 是较高频词，误触发面高于中文口令；仍依赖首行精确匹配与宿主来源判断，不能替代严格来源验证。
 - 原口令继续有效；已有安装可原地升级核心与路由，无需改变会话状态。
-
-## [Unreleased]
-
-No unreleased changes.
 
 ## [1.1.0] - 2026-11-19
 

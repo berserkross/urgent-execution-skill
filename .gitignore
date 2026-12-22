@@ -17,6 +17,7 @@ venv/
 node_modules/
 
 # Logs and temporary files
+/tmp/
 *.log
 *.tmp
 *.bak

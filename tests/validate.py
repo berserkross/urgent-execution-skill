@@ -116,8 +116,9 @@ for urgent in (False, True):
                 expected = {"serviceTierForTurn":"priority"} if urgent and fresh and tier=="default" and available else {}
                 assert got == expected
 for lang in ("", ".zh-CN"):
-    assert (root / ("INSTALL"+lang+".md")).is_file()
-    assert "urgent-execution/SKILL.md" in (root / ("README"+lang+".md")).read_text(encoding="utf8")
+    install_name = "INSTALL" + lang + ".md"
+    assert "urgent-execution/SKILL.md" in (root / install_name).read_text(encoding="utf8")
+    assert f"]({install_name})" in (root / ("README" + lang + ".md")).read_text(encoding="utf8")
 assert (root / "urgent-execution/SKILL.md").read_text(encoding="utf8").startswith("---\nname: urgent-execution\ndescription: ")
 print("Speed matrix: 40/40; documentation paths and metadata OK")
 assert speed_override(urgent=True, new_turn=True, inherited_tier="default",
