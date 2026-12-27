@@ -17,6 +17,18 @@ END = "<!-- urgent-execution-v2-lite:end -->"
 
 
 class ClockFixture(unittest.TestCase):
+    @patch("ueclock.time.monotonic", side_effect=[1.0, 7.1, 8.0, 53.2, 55.0, 61.1])
+    @patch("ueclock.time.sleep")
+    def test_drift_exposes_measured_times_without_model_control(self, sleep, _clock):
+        for stage, delay, measured in [("A", 6, "6.1"), ("B", 45, "45.2"), ("C", 6, "6.1")]:
+            response = ueclock.respond({"method": "tools/call", "params": {
+                "name": "ue_wait", "arguments": {"stage": stage},
+            }}, drift=True)
+            sleep.assert_called_with(delay)
+            text = response["content"][0]["text"]
+            self.assertIn("UE2-" + stage, text)
+            self.assertIn(measured + " s", text)
+
     @patch("ueclock.time.sleep")
     def test_only_fixed_stages_can_wait(self, sleep):
         def call(**args):
