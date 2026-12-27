@@ -124,6 +124,27 @@ test('a restarted coordinator cannot assume an unknown running assignment is ind
   assert.equal(db.task(key,'ready')?.status,'pending')
 })
 
+test('switching the host session during an await cannot redirect later work or checkpoints', async t => {
+  const plan = [job('first'), job('next')]
+  const db = setup(t, plan)
+  const selected = {...key}
+  const other = {...key, session:'other'}
+  db.create(other)
+  for (const {id} of plan)
+    db.receiveNext(other, {key:other,id,text:'synthetic',origin:'human_direct',accepted:true})
+  const result = await runReady(db,selected,plan,{
+    owner:'controller', capacity:()=>1, authorized:()=>true,
+    async execute(task) {
+      await tick()
+      selected.session = other.session
+      return ok(task.id)
+    },
+  })
+  assert.deepEqual(result.uncertain,[])
+  assert.deepEqual(db.tasks(key).map(t=>t.status),['succeeded','succeeded'])
+  assert.deepEqual(db.tasks(other).map(t=>t.status),['pending','pending'])
+})
+
 test('a counterexample after the ordinary checks prevents delivery of a faulty result', async t => {
   const plan = [job('edit',['route']),job('smoke',[],['route']),job('audit',[],['route']),job('ship')]
   const db = setup(t,plan,{smoke:['edit'],audit:['edit'],ship:['smoke','audit']})

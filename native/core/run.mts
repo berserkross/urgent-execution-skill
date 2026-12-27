@@ -26,7 +26,9 @@ function conflicts(a:Assignment, b:Assignment) {
  * policy, resources, independent verification and any dispatch. A slot is
  * released only after the result is checkpointed. No automatic retries.
  */
-export async function runReady(db:CoreStore, key:Key, plan:readonly Assignment[], host:Host) {
+export async function runReady(db:CoreStore, session:Key, plan:readonly Assignment[], host:Host) {
+  // The host can change its selected session while an execution is in flight.
+  const key = {...session}
   const owner = handle(host.owner)
   const specs = new Map<string,Assignment>()
   for (const {id, reads, writes} of plan) {
