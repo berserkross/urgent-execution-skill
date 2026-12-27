@@ -46,7 +46,7 @@ All three runs recorded updates between tool calls. Only one included an overall
 
 ## Scope and references
 
-- Lite uses the tools and progress channels the host already provides. It does not change model speed settings or claim measured speedups.
+- Lite uses the host's tools and progress channels and leaves model speed settings unchanged. In an [eight-run DSH Web pilot](benchmarks/2026-12-28/README.md), the unmodified host already ran all three reads concurrently. Neither ON nor Extra finished faster than the corresponding uninstalled run. Two runs per condition cannot establish general performance.
 - [Behavior contract](lite/CONTRACT.md) · [Host acceptance guide](lite/ACCEPTANCE.zh-CN.md) · [Changelog](CHANGELOG.md)
 - [Legacy v1.4 installation](legacy/INSTALL.md) · [Historical v1.1.0 benchmark](benchmarks/2026-11-19/report.zh-CN.md) · [Historical deployment report](reports/2026-11-19-installation-sync.md)
 - [Release audit](docs/AUDIT.zh-CN.md) · [DSH design](docs/DSH-Design.zh-CN.md) · [Development archive](https://github.com/berserkross/urgent-execution-skill/tree/docs-dev/TVS) · [MIT License](LICENSE)
