@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { CoreStore } from '../../native/core/store.mts'
+import { runReady } from '../../native/core/run.mts'
 
 const key = {host:'mock', profile:'p', session:'A', generation:0}
 function message(order:number, text='/urgent read') {
@@ -148,6 +149,35 @@ test('C08 rollback covers mode, event ID, task and partial edges', t => {
   assert.deepEqual(db.resume(key),before)
   assert.equal(db.tasks(key).length,1)
   assert.equal(db.receive(key,message(1),['t0']).status,'committed')
+})
+
+test('two independent connections share slot and resource limits across different task IDs', async t => {
+  const path = tempFile(t)
+  const first = new CoreStore(path), second = new CoreStore(path)
+  t.after(() => { first.close(); second.close() })
+  const plan = ['same','same','other','third'].map((name,i)=>({id:'t'+i, reads:[], writes:[name]}))
+  first.create(key)
+  plan.forEach((_,i) => first.receive(key,message(i)))
+  const hold = Promise.withResolvers<void>()
+  const done = {status:'succeeded' as const, reference:'verified'}
+  const a = runReady(first,key,plan,{
+    owner:'one',capacity:()=>2,authorized:t=>t.id==='t0',
+    execute:async () => {await hold.promise;return done},
+  })
+  const secondTasks:string[] = []
+  const b = runReady(second,key,plan,{
+    owner:'two',capacity:()=>2,authorized:()=>true,
+    execute:async task => {secondTasks.push(task.id);await hold.promise;return done},
+  })
+  try {
+    assert.deepEqual(secondTasks,['t2'])
+    assert.deepEqual(first.tasks(key).map(t=>t.status),['running','pending','running','pending'])
+  } finally {
+    hold.resolve()
+    await Promise.all([a,b])
+  }
+  assert.deepEqual(secondTasks,['t2','t1','t3'])
+  assert.ok(second.tasks(key).every(task=>task.status==='succeeded' && task.version===2))
 })
 
 test('C09 DAG joins, failed parent, missing, repeated and cyclic edges', t => {

@@ -85,14 +85,17 @@ export function inspectDelivery([header, ...events], inheritedEventCount) {
   return counts
 }
 
+export function readSession(file) {
+  const text = zstdDecompressSync(readFileSync(file), {maxOutputLength:32 * 1024 * 1024})
+  return new TextDecoder('utf-8', {fatal:true}).decode(text).trimEnd().split(/\r?\n/).map(s => JSON.parse(s))
+}
+
 if (import.meta.main) {
   try {
     const [file, count] = process.argv.slice(2)
     if (!file || process.argv.length > 4 || (count !== undefined && !/^(0|[1-9][0-9]*)$/.test(count)))
       throw new Error('usage')
-    const text = zstdDecompressSync(readFileSync(file), {maxOutputLength:32 * 1024 * 1024})
-    const rows = new TextDecoder('utf-8', {fatal:true}).decode(text).trimEnd().split(/\r?\n/).map(s => JSON.parse(s))
-    console.log(JSON.stringify(inspectDelivery(rows, count === undefined ? undefined : Number(count))))
+    console.log(JSON.stringify(inspectDelivery(readSession(file), count === undefined ? undefined : Number(count))))
   } catch {
     console.error('Expected a complete isolated session.v4.jsonl.zstd and, for forks, the host inheritedEventCount.')
     process.exitCode = 1

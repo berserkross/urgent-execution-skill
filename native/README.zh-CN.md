@@ -31,6 +31,8 @@ node --test --test-concurrency=1 "tests/core/*.test.mts" "tests/core/*.test.mjs"
 node native/dsh/observe.mjs <独立测试会话的session.v4.jsonl.zstd> [inheritedEventCount]
 ```
 
+可选的[分叉复验](../tests/core/rc3-fork.mjs)需要已信任的本机 DSH rc.3 安装。运行 `node tests/core/rc3-fork.mjs <DSH的lib/bin.js> <独立单轮日志1> [独立单轮日志2 ...]`。它从指定程序安装中加载 `@deepseek-ai/dsh-session` 的分叉函数，不启动 Web 服务。测试会话需为不同的新会话，各有一轮已完成的合成输入。不要指向下载后未经核对的程序或生产日志。
+
 [观察器](dsh/observe.mjs)只给出关联计数和首行类别。不得把计数、角色名或 RPC 标识转换为控制授权。它既不写入 CoreStore，也不调用模型。只读取已获准的合成测试日志，解压上限 32 MiB，不打印输入正文、路径或标识符。
 
 1. 对新会话核对连续序号、主会话身份及版本。分叉时必须另由宿主提供 `session.inheritedEventCount`，并与最后一处带 `inherited: true` 的 `session/end-seed` 标记吻合。恢复之后只统计最近边界之后的新输入。
