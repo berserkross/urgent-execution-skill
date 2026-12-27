@@ -1,6 +1,6 @@
 # 从 xQc 的并行口令到可验收的调度实验
 
-2026-12-28（UTC+8） · 实验分支 · [真实 DSH Web 对照](README.md) · [调度代码](../../native/core/run.mts) · [本地复验](scheduling.mts)
+2026-12-28（UTC+8） · 实验分支 · [工具并行](README.md) · [子代理实测](subagents.zh-CN.md) · [调度代码](../../native/core/run.mts) · [本地复验](scheduling.mts)
 
 ## 哪些行为有证据
 

@@ -1,0 +1,193 @@
+[
+  {
+    "trial": 1,
+    "variant": "release",
+    "delegated": 0,
+    "denied": 2,
+    "mainTurns": 1,
+    "answerVerified": false,
+    "interimTextBlocks": 0,
+    "lastNoticeMs": null,
+    "answerMs": 32162,
+    "elapsedMs": 32486,
+    "childTurnsMs": {},
+    "childOverlapMs": null,
+    "commonReadMs": null,
+    "readsMs": {
+      "C": [
+        0,
+        10004
+      ]
+    },
+    "mainTokens": {
+      "inputTokens": 25529,
+      "cacheReadTokens": 48178,
+      "cacheWriteTokens": 0,
+      "outputTokens": 483,
+      "totalTokens": 74190
+    },
+    "childTokens": {
+      "inputTokens": 0,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0
+    }
+  },
+  {
+    "trial": 2,
+    "variant": "preview",
+    "delegated": 2,
+    "denied": 0,
+    "mainTurns": 1,
+    "answerVerified": true,
+    "interimTextBlocks": 2,
+    "lastNoticeMs": 34801,
+    "answerMs": 38706,
+    "elapsedMs": 40621,
+    "childTurnsMs": {
+      "A": [
+        15750,
+        34068
+      ],
+      "B": [
+        15739,
+        34281
+      ]
+    },
+    "childOverlapMs": 18318,
+    "commonReadMs": 5431,
+    "readsMs": {
+      "A": [
+        4340,
+        14344
+      ],
+      "B": [
+        4583,
+        14594
+      ],
+      "C": [
+        0,
+        10014
+      ]
+    },
+    "mainTokens": {
+      "inputTokens": 25899,
+      "cacheReadTokens": 74059,
+      "cacheWriteTokens": 0,
+      "outputTokens": 495,
+      "totalTokens": 100453
+    },
+    "childTokens": {
+      "inputTokens": 46858,
+      "cacheReadTokens": 46662,
+      "cacheWriteTokens": 0,
+      "outputTokens": 88,
+      "totalTokens": 93608
+    }
+  },
+  {
+    "trial": 3,
+    "variant": "preview",
+    "delegated": 2,
+    "denied": 0,
+    "mainTurns": 1,
+    "answerVerified": true,
+    "interimTextBlocks": 3,
+    "lastNoticeMs": 36011,
+    "answerMs": 39767,
+    "elapsedMs": 41784,
+    "childTurnsMs": {
+      "A": [
+        12408,
+        30288
+      ],
+      "B": [
+        12417,
+        32824
+      ]
+    },
+    "childOverlapMs": 17871,
+    "commonReadMs": 4524,
+    "readsMs": {
+      "A": [
+        4639,
+        14640
+      ],
+      "B": [
+        5488,
+        15494
+      ],
+      "C": [
+        0,
+        10012
+      ]
+    },
+    "mainTokens": {
+      "inputTokens": 25990,
+      "cacheReadTokens": 99958,
+      "cacheWriteTokens": 0,
+      "outputTokens": 576,
+      "totalTokens": 126524
+    },
+    "childTokens": {
+      "inputTokens": 46890,
+      "cacheReadTokens": 46692,
+      "cacheWriteTokens": 0,
+      "outputTokens": 90,
+      "totalTokens": 93672
+    }
+  },
+  {
+    "trial": 4,
+    "variant": "release",
+    "delegated": 2,
+    "denied": 0,
+    "mainTurns": 1,
+    "answerVerified": true,
+    "interimTextBlocks": 2,
+    "lastNoticeMs": 35118,
+    "answerMs": 39226,
+    "elapsedMs": 41416,
+    "childTurnsMs": {
+      "A": [
+        15236,
+        33465
+      ],
+      "B": [
+        15252,
+        33789
+      ]
+    },
+    "childOverlapMs": 18213,
+    "commonReadMs": 5712,
+    "readsMs": {
+      "A": [
+        3958,
+        13972
+      ],
+      "B": [
+        4302,
+        14316
+      ],
+      "C": [
+        0,
+        10014
+      ]
+    },
+    "mainTokens": {
+      "inputTokens": 25744,
+      "cacheReadTokens": 73687,
+      "cacheWriteTokens": 0,
+      "outputTokens": 551,
+      "totalTokens": 99982
+    },
+    "childTokens": {
+      "inputTokens": 70247,
+      "cacheReadTokens": 23349,
+      "cacheWriteTokens": 0,
+      "outputTokens": 88,
+      "totalTokens": 93684
+    }
+  }
+]

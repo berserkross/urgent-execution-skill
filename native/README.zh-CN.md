@@ -10,7 +10,7 @@
 node --test --test-concurrency=1 "tests/core/*.test.mts" "tests/core/*.test.mjs"
 ```
 
-文件持久化用例会创建专用 SQLite 测试文件。可将 `UE_TEST_DIR` 指向已有的隔离测试目录，由调用者在结束后清理。其余示例与回放不访问个人配置。
+文件持久化用例会创建专用 SQLite 测试文件。可将 `UE_TEST_DIR` 指向已有的隔离测试目录，由调用者在结束后清理。其余示例与回放不访问个人配置。测试还会复算[两组实测](../benchmarks/2026-12-28/subagents.zh-CN.md)的汇总数据，不连接模型。
 
 ## 控制与恢复
 
