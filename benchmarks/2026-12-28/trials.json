@@ -1,0 +1,314 @@
+[
+  {
+    "trial": 1,
+    "mode": "bare",
+    "valid": true,
+    "turnMs": 24697,
+    "finalMs": 23824,
+    "queueToStartMs": 1,
+    "firstSampleMs": 7154,
+    "sampleWindowMs": 10015,
+    "afterResultsMs": 6655,
+    "afterFinalMs": 873,
+    "skillToolMs": null,
+    "calls": 3,
+    "steps": 2,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10001
+      ],
+      "B": [
+        0,
+        10003
+      ],
+      "C": [
+        0,
+        10004
+      ]
+    },
+    "spanMs": 10004,
+    "commonMs": 10001,
+    "tokens": {
+      "inputTokens": 21816,
+      "outputTokens": 138,
+      "cacheReadTokens": 21534,
+      "cacheWriteTokens": 0,
+      "totalTokens": 43488
+    }
+  },
+  {
+    "trial": 2,
+    "mode": "OFF",
+    "valid": true,
+    "turnMs": 44779,
+    "finalMs": 42743,
+    "queueToStartMs": 1,
+    "firstSampleMs": 6465,
+    "sampleWindowMs": 10019,
+    "afterResultsMs": 26259,
+    "afterFinalMs": 2036,
+    "skillToolMs": null,
+    "calls": 3,
+    "steps": 2,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10001
+      ],
+      "B": [
+        0,
+        10005
+      ],
+      "C": [
+        0,
+        10006
+      ]
+    },
+    "spanMs": 10006,
+    "commonMs": 10001,
+    "tokens": {
+      "inputTokens": 23329,
+      "outputTokens": 138,
+      "cacheReadTokens": 23047,
+      "cacheWriteTokens": 0,
+      "totalTokens": 46514
+    }
+  },
+  {
+    "trial": 3,
+    "mode": "ON",
+    "valid": true,
+    "turnMs": 25840,
+    "finalMs": 25518,
+    "queueToStartMs": 1,
+    "firstSampleMs": 9243,
+    "sampleWindowMs": 10021,
+    "afterResultsMs": 6254,
+    "afterFinalMs": 322,
+    "skillToolMs": 8,
+    "calls": 4,
+    "steps": 3,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10005
+      ],
+      "B": [
+        0,
+        10007
+      ],
+      "C": [
+        0,
+        10008
+      ]
+    },
+    "spanMs": 10008,
+    "commonMs": 10005,
+    "tokens": {
+      "inputTokens": 25248,
+      "outputTokens": 170,
+      "cacheReadTokens": 48020,
+      "cacheWriteTokens": 0,
+      "totalTokens": 73438
+    }
+  },
+  {
+    "trial": 4,
+    "mode": "Extra",
+    "valid": true,
+    "turnMs": 29213,
+    "finalMs": 28763,
+    "queueToStartMs": 1,
+    "firstSampleMs": 12423,
+    "sampleWindowMs": 10025,
+    "afterResultsMs": 6315,
+    "afterFinalMs": 450,
+    "skillToolMs": 8,
+    "calls": 4,
+    "steps": 3,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10008
+      ],
+      "B": [
+        0,
+        10010
+      ],
+      "C": [
+        0,
+        10011
+      ]
+    },
+    "spanMs": 10011,
+    "commonMs": 10008,
+    "tokens": {
+      "inputTokens": 25250,
+      "outputTokens": 170,
+      "cacheReadTokens": 48023,
+      "cacheWriteTokens": 0,
+      "totalTokens": 73443
+    }
+  },
+  {
+    "trial": 5,
+    "mode": "Extra",
+    "valid": true,
+    "turnMs": 26101,
+    "finalMs": 25772,
+    "queueToStartMs": 2,
+    "firstSampleMs": 10404,
+    "sampleWindowMs": 10019,
+    "afterResultsMs": 5349,
+    "afterFinalMs": 329,
+    "skillToolMs": 13,
+    "calls": 4,
+    "steps": 3,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10000
+      ],
+      "B": [
+        0,
+        10001
+      ],
+      "C": [
+        0,
+        10003
+      ]
+    },
+    "spanMs": 10003,
+    "commonMs": 10000,
+    "tokens": {
+      "inputTokens": 25250,
+      "outputTokens": 170,
+      "cacheReadTokens": 48023,
+      "cacheWriteTokens": 0,
+      "totalTokens": 73443
+    }
+  },
+  {
+    "trial": 6,
+    "mode": "ON",
+    "valid": true,
+    "turnMs": 26209,
+    "finalMs": 25768,
+    "queueToStartMs": 1,
+    "firstSampleMs": 9910,
+    "sampleWindowMs": 10039,
+    "afterResultsMs": 5819,
+    "afterFinalMs": 441,
+    "skillToolMs": 6,
+    "calls": 4,
+    "steps": 3,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10010
+      ],
+      "B": [
+        1,
+        10012
+      ],
+      "C": [
+        1,
+        10013
+      ]
+    },
+    "spanMs": 10013,
+    "commonMs": 10009,
+    "tokens": {
+      "inputTokens": 25248,
+      "outputTokens": 170,
+      "cacheReadTokens": 48020,
+      "cacheWriteTokens": 0,
+      "totalTokens": 73438
+    }
+  },
+  {
+    "trial": 7,
+    "mode": "OFF",
+    "valid": true,
+    "turnMs": 23972,
+    "finalMs": 23666,
+    "queueToStartMs": 1,
+    "firstSampleMs": 6856,
+    "sampleWindowMs": 10020,
+    "afterResultsMs": 6790,
+    "afterFinalMs": 306,
+    "skillToolMs": null,
+    "calls": 3,
+    "steps": 2,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10008
+      ],
+      "B": [
+        0,
+        10010
+      ],
+      "C": [
+        0,
+        10011
+      ]
+    },
+    "spanMs": 10011,
+    "commonMs": 10008,
+    "tokens": {
+      "inputTokens": 23329,
+      "outputTokens": 138,
+      "cacheReadTokens": 23047,
+      "cacheWriteTokens": 0,
+      "totalTokens": 46514
+    }
+  },
+  {
+    "trial": 8,
+    "mode": "bare",
+    "valid": true,
+    "turnMs": 24649,
+    "finalMs": 22924,
+    "queueToStartMs": 1,
+    "firstSampleMs": 6901,
+    "sampleWindowMs": 10018,
+    "afterResultsMs": 6005,
+    "afterFinalMs": 1725,
+    "skillToolMs": null,
+    "calls": 3,
+    "steps": 2,
+    "interimTexts": 0,
+    "intervalsMs": {
+      "A": [
+        0,
+        10004
+      ],
+      "B": [
+        0,
+        10007
+      ],
+      "C": [
+        0,
+        10009
+      ]
+    },
+    "spanMs": 10009,
+    "commonMs": 10004,
+    "tokens": {
+      "inputTokens": 21816,
+      "outputTokens": 138,
+      "cacheReadTokens": 21534,
+      "cacheWriteTokens": 0,
+      "totalTokens": 43488
+    }
+  }
+]

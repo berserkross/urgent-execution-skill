@@ -46,7 +46,7 @@
 
 ## 能力边界与参考资料
 
-- Lite 使用宿主已有的工具和进度通道，不改变模型速度设置，也没有已证实的提速结论。
+- Lite 使用宿主已有的工具和进度通道，不改变模型速度设置。[八轮工具对照](benchmarks/2026-12-28/README.md)中，未安装组已能并行读取，普通 ON 和 Extra 都没有比同轮未安装组更快。另有[四轮真实委派试验](benchmarks/2026-12-28/subagents.zh-CN.md)，三轮成功、一轮被测试限制误拦。样本不足以推断通用提速。
 - [行为契约](lite/CONTRACT.md) · [宿主验收手册](lite/ACCEPTANCE.zh-CN.md) · [变更记录](CHANGELOG.md)
 - [旧版 v1.4 安装](legacy/INSTALL.zh-CN.md) · [v1.1.0 历史测速](benchmarks/2026-11-19/report.zh-CN.md) · [历史部署报告](reports/2026-11-19-installation-sync.zh-CN.md)
 - [发布前盲审](docs/AUDIT.zh-CN.md) · [DSH 设计](docs/DSH-Design.zh-CN.md) · [研发归档](https://github.com/berserkross/urgent-execution-skill/tree/docs-dev/TVS) · [MIT 许可证](LICENSE)
