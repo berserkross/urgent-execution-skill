@@ -1,9 +1,9 @@
 name: UE2 Lite offline checks
 on:
   push:
-    paths: ['lite/**', 'tests/lite/**', 'reports/dsh-lite.zh-CN.md', '.github/workflows/ue2-lite.yml']
+    paths: ['lite/**', 'tests/lite/**', 'native/**', 'tests/core/**', 'reports/dsh-lite.zh-CN.md', '.github/workflows/ue2-lite.yml']
   pull_request:
-    paths: ['lite/**', 'tests/lite/**', 'reports/dsh-lite.zh-CN.md', '.github/workflows/ue2-lite.yml']
+    paths: ['lite/**', 'tests/lite/**', 'native/**', 'tests/core/**', 'reports/dsh-lite.zh-CN.md', '.github/workflows/ue2-lite.yml']
 permissions:
   contents: read
 jobs:
@@ -23,3 +23,5 @@ jobs:
       - run: node --test tests/lite/control.test.mjs tests/lite/approval.test.mjs
       - run: python -B tests/lite/validate.py
       - run: python -B tests/lite/installation.py
+      - name: Check native control and offline replay
+        run: node --test --test-concurrency=1 "tests/core/*.test.mts" "tests/core/*.test.mjs"
