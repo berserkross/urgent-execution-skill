@@ -6,6 +6,9 @@ import re
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
+
+import ueclock
 
 
 ROOT = Path(__file__).resolve().parents[2] / "lite"
@@ -13,7 +16,47 @@ BEGIN = "<!-- urgent-execution-v2-lite:begin -->"
 END = "<!-- urgent-execution-v2-lite:end -->"
 
 
+class ClockFixture(unittest.TestCase):
+    @patch("ueclock.time.monotonic", side_effect=[1.0, 7.1, 8.0, 53.2, 55.0, 61.1])
+    @patch("ueclock.time.sleep")
+    def test_drift_exposes_measured_times_without_model_control(self, sleep, _clock):
+        for stage, delay, measured in [("A", 6, "6.1"), ("B", 45, "45.2"), ("C", 6, "6.1")]:
+            response = ueclock.respond({"method": "tools/call", "params": {
+                "name": "ue_wait", "arguments": {"stage": stage},
+            }}, drift=True)
+            sleep.assert_called_with(delay)
+            text = response["content"][0]["text"]
+            self.assertIn("UE2-" + stage, text)
+            self.assertIn(measured + " s", text)
+
+    @patch("ueclock.time.sleep")
+    def test_only_fixed_stages_can_wait(self, sleep):
+        def call(**args):
+            return ueclock.respond({"method": "tools/call", "params": {
+                "name": "ue_wait", "arguments": args,
+            }})
+
+        for stage in "ABC":
+            sleep.reset_mock()
+            self.assertEqual(call(stage=stage)["content"][0]["text"], "UE2-" + stage)
+            sleep.assert_called_once_with(25)
+        sleep.reset_mock()
+        self.assertIsNone(call(stage="D"))
+        self.assertIsNone(call(stage="A", delay=1))
+        self.assertIsNone(call())
+        sleep.assert_not_called()
+
+
 class LiteDistribution(unittest.TestCase):
+    def test_case_rule_and_report_coverage(self):
+        for name in ("CONTRACT.md", "ROUTE.md", "PASTE.zh-CN.md", "README.md"):
+            self.assertIn("所有口令仅对 ASCII 字母忽略大小写，任务原文不变", (ROOT / name).read_text(encoding="utf-8"))
+        guide = (ROOT / "ACCEPTANCE.zh-CN.md").read_text(encoding="utf-8")
+        report = (ROOT.parent / "reports/dsh-lite.zh-CN.md").read_text(encoding="utf-8")
+        rows = r"(?m)^\| (L\d+) \|"
+        self.assertIn("L13", re.findall(rows, guide))
+        self.assertEqual(re.findall(rows, guide), re.findall(rows, report))
+
     def test_file_reading_route(self):
         route = (ROOT / "ROUTE.md").read_text(encoding="utf-8")
         self.assertTrue(route.startswith(BEGIN + "\n"))

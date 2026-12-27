@@ -2,7 +2,7 @@
 
 This optional Python module belongs in a client that constructs `turn/start` requests. Installing the portable skill in the desktop app loads Markdown instructions. To use native Fast in that app, use its speed picker. Desktop installation does not run Python.
 
-In a custom client, use the active model's `serviceTiers` from `model/list`. Resolve the user's inherited speed using the host. Track the urgent state separately for each conversation at the trusted user-input entry. The reference reducer and its event contract are in the delivery guide at the repository root.
+In a custom client, use the active model's `serviceTiers` from `model/list`. Resolve the user's inherited speed using the host. Track the urgent state separately for each conversation at the trusted user-input entry. The reference reducer and its event contract are in the [legacy delivery guide](../legacy/03-通用安装交付文档.md).
 
 ```python
 from adapters.codex_speed import speed_override

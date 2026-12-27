@@ -3,7 +3,7 @@ import json
 import re
 
 root = Path(__file__).resolve().parents[1]
-package = root
+package = root / "legacy"
 guide = (package / '03-通用安装交付文档.md').read_text(encoding='utf-8')
 code = re.search(r'```python\n(.*?)\n```', guide, re.S).group(1)
 namespace = {}
@@ -117,19 +117,25 @@ for urgent in (False, True):
                 assert got == expected
 for lang in ("", ".zh-CN"):
     install_name = "INSTALL" + lang + ".md"
-    assert "urgent-execution/SKILL.md" in (root / install_name).read_text(encoding="utf8")
+    assert "urgent-execution/SKILL.md" in (package / install_name).read_text(encoding="utf8")
+    assert f"](legacy/{install_name})" in (root / install_name).read_text(encoding="utf8")
     assert f"]({install_name})" in (root / ("README" + lang + ".md")).read_text(encoding="utf8")
-assert (root / "urgent-execution/SKILL.md").read_text(encoding="utf8").startswith("---\nname: urgent-execution\ndescription: ")
+assert (package / "urgent-execution/SKILL.md").read_text(encoding="utf8").startswith("---\nname: urgent-execution\ndescription: ")
 print("Speed matrix: 40/40; documentation paths and metadata OK")
 assert speed_override(urgent=True, new_turn=True, inherited_tier="default",
                       service_tiers=catalog, manual_choice=True) == {}
 
 import importlib.util
-spec = importlib.util.spec_from_file_location("ue_install", root / "installer" / "install.py")
+import subprocess
+spec = importlib.util.spec_from_file_location("ue_install", package / "installer" / "install.py")
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
-source = (root / "urgent-execution" / "SKILL.md").read_text(encoding="utf-8")
+source = (package / "urgent-execution" / "SKILL.md").read_text(encoding="utf-8")
 assert installer.render_skill("both") == source
+cli = subprocess.check_output(
+    [sys.executable, "-X", "utf8", "-B", str(root / "installer/install.py"),
+     "--harness", "generic", "--print", "skill"], encoding="utf8")
+assert cli.strip() == source.strip()
 cn_variant = installer.render_skill("cn")
 slash_variant = installer.render_skill("slash")
 assert "【急急如律令】" in cn_variant and "【return 0】" in cn_variant and "/urgent" not in cn_variant
@@ -149,14 +155,14 @@ import tempfile
 route_with_path = installer.render_route("both", r"C:\tools\urgent\SKILL.md")
 assert r"C:\tools\urgent\SKILL.md 全文" in route_with_path
 assert "已安装 urgent-execution/SKILL.md" not in route_with_path
-embedded = installer.render_embedded("both", root / "urgent-execution" / "SKILL.md")
+embedded = installer.render_embedded("both", package / "urgent-execution" / "SKILL.md")
 assert installer.BEGIN in embedded and installer.END in embedded
 assert "无需读取其他文件" in embedded and "## 技能全文（内联）" in embedded
 assert "name: urgent-execution" not in embedded.split("## 技能全文（内联）")[0]
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
     paths = {"skills": tmp / "skills", "route": tmp / "AGENTS.md"}
-    installer.install_generic(paths, "slash", root / "urgent-execution" / "SKILL.md", False, True, False)
+    installer.install_generic(paths, "slash", package / "urgent-execution" / "SKILL.md", False, True, False)
     assert (tmp / "skills" / "urgent-execution" / "SKILL.md").is_file()
     assert (tmp / "skills" / "urgent-execution-router" / "SKILL.md").is_file()
     text = (tmp / "AGENTS.md").read_text(encoding="utf-8")
@@ -167,7 +173,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not (tmp / "skills" / "urgent-execution-router").exists()
     assert installer.BEGIN not in (tmp / "AGENTS.md").read_text(encoding="utf-8")
     embed_path = tmp / "RULES.md"
-    installer.install_generic({"route": embed_path}, "cn", root / "urgent-execution" / "SKILL.md", False, False, True)
+    installer.install_generic({"route": embed_path}, "cn", package / "urgent-execution" / "SKILL.md", False, False, True)
     embedded_written = embed_path.read_text(encoding="utf-8")
     assert "## 技能全文（内联）" in embedded_written and "【急急如律令】" in embedded_written
 print("Generic installer: route path, embed, install and uninstall OK")
