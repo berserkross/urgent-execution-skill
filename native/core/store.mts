@@ -188,6 +188,23 @@ export class CoreStore {
     return this.#sql.all`SELECT * FROM ready WHERE scope=${scopeOf(key)} ORDER BY id` as Task[]
   }
 
+  /** Inspect running jobs and claim within the same write transaction.
+   * Predicates must be synchronous, side-effect-free, and shared by all
+   * coordinators of this session. An unknown active job must block the claim. */
+  claimIfAvailable(key:Key, task:Task, owner:string, fits:(running:readonly string[])=>boolean,
+                   authorized:(task:Task)=>boolean):Task | 'denied' | undefined {
+    return this.#write(() => {
+      if (task.scope !== scopeOf(key)) throw new Error('wrong session')
+      const current = this.task(key,task.id)
+      if (!current || current.status !== 'pending' || current.version !== task.version) return undefined
+      const live = this.#sql.all`SELECT id FROM tasks WHERE scope=${scopeOf(key)} AND status='running'`
+      if (fits(live.map(row => String(row.id))) !== true) return undefined
+      const granted = authorized(Object.freeze(current)) === true
+      if (!granted) return 'denied'
+      return this.claim(key,current,owner,granted)
+    })
+  }
+
   /** Caller must check host grants, step barriers and resource limits before each claim. */
   claim(key: Key, task: Task, owner: string, authorized: boolean): Task {
     const scope = scopeOf(key)
