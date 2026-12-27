@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+- Lite 细分短工具并行和子代理委派，对高风险改动引入独立反例复核。Extra 按回执区分在途、已核验和受阻项。原有六种口令不变。
+- 增加 [DSH Web 八轮实测](benchmarks/2026-12-28/README.md)和[滚动调度实验](benchmarks/2026-12-28/parallel.zh-CN.md)，分别展示真实宿主和本地合成任务的表现。
+- [原生实验](native/README.zh-CN.md)支持 Extra 持久化、分叉隔离、只读消息回放和受限并发。没有安装宿主插件，不随 Lite ZIP 分发。
+
 ## [2.0.1 Lite] - 2026-12-28
 
 - Lite 所有口令仅对 ASCII 字母忽略大小写。旧版不会触发的 `/URGENT`、`/URGENT-OFF`、`【RETURN 0】` 现在会切换状态。旧包与已安装副本不会自动更新。
