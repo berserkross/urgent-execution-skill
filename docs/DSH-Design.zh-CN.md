@@ -2,6 +2,14 @@
 
 [已有实测](../reports/dsh-lite.zh-CN.md)单列。本批只使用仓库中的历史公开源码引用、脱敏交接和合成事件。沿用 [G0 评审](https://github.com/berserkross/urgent-execution-skill/blob/docs-dev/TVS/execution/P0-G0/05-G0-Acceptance-Report.md)的隔离边界。未读取本机宿主会话或配置，未安装原生扩展，未调用模型。本文和合成重放属于离线部分交付，未完成环境重建、完整 P1 或 G1。
 
+## 2026-12-28 隔离 Web 复验增量
+
+[实测记录](../reports/dsh-lite.zh-CN.md)补充了下面的离线设计。保留以下接入约束，暂不把日志分析用作可信控制通道。
+
+- 同一条消息从 next-turn 移到 next-step 时，`agent/inbox/spliced` 可出现两次插入。两个队列都只用于跟踪候选。核对同一消息 ID、来源、RPC 标识和原文，只消费一次后续 `user/message`。该关联不能证明真人身份。
+- 分叉包含父会话原有的消息及入队事件。仅以新会话 ID 区分仍会重放旧口令。必须从宿主取得新分支的起点，历史只供上下文使用。缺少可信边界时不据此激活。
+- 审批以 `tool/call.callId` 对应 `approval/asked.callId`，再以审批 id 关联 `approval/decided`。作业按 `toolCall.callId`、工具结果按 `message.toolCallId` 回连。获准后的作业仍可能失败；日志缺失时不能判定已执行或未执行。
+
 ## 选 DSH Web 作为第一个入口
 
 [现有宿主矩阵](https://github.com/berserkross/urgent-execution-skill/blob/docs-dev/TVS/execution/P0-G0/02-Host-Capability-Matrix.md)记录了 DSH Web 及其 Agent、Session 事件的冻结源码依据。Web 首先验证中文首行。斜杠命令是否可可靠透传或注册仍待单测。CLI、SDK、ACP 和其他宿主需验证各自来源与接纳语义，不共享 Web 的结论。

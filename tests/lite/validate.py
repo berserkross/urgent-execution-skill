@@ -6,11 +6,33 @@ import re
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
+
+import ueclock
 
 
 ROOT = Path(__file__).resolve().parents[2] / "lite"
 BEGIN = "<!-- urgent-execution-v2-lite:begin -->"
 END = "<!-- urgent-execution-v2-lite:end -->"
+
+
+class ClockFixture(unittest.TestCase):
+    @patch("ueclock.time.sleep")
+    def test_only_fixed_stages_can_wait(self, sleep):
+        def call(**args):
+            return ueclock.respond({"method": "tools/call", "params": {
+                "name": "ue_wait", "arguments": args,
+            }})
+
+        for stage in "ABC":
+            sleep.reset_mock()
+            self.assertEqual(call(stage=stage)["content"][0]["text"], "UE2-" + stage)
+            sleep.assert_called_once_with(25)
+        sleep.reset_mock()
+        self.assertIsNone(call(stage="D"))
+        self.assertIsNone(call(stage="A", delay=1))
+        self.assertIsNone(call())
+        sleep.assert_not_called()
 
 
 class LiteDistribution(unittest.TestCase):

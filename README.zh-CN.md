@@ -24,7 +24,7 @@
 
 ## Extra 实例 · DeepSeek Harness（DSH）
 
-以下是历史 Lite 样本。本分支的行为尚未在 DSH 复验。
+下方是历史 PowerShell 示例。另一次[候选版 DSH Web 复验](reports/dsh-lite.zh-CN.md)使用合成计时工具，Chrome 在最终答复前显示了两次阶段进度。完整回合约 132 秒，超过首次预计的 80–95 秒，期间未修正估时。
 
 这次本机 DSH 测试把任务拆成三次独立的前台 PowerShell 调用，每次等待后再输出结果。
 

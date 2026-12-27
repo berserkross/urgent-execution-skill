@@ -24,7 +24,7 @@ New sessions and forks start OFF. Ordinary ON clears Extra. Switching modes keep
 
 ## Extra in action on DeepSeek Harness (DSH)
 
-These are historical Lite results. This checkout has yet to be retested on DSH.
+The PowerShell example below is historical. In a [separate DSH Web test](reports/dsh-lite.zh-CN.md), the candidate used a synthetic timer. Chrome showed both progress updates before the final reply. The turn took 132 seconds, beyond the initial 80–95 second estimate. The agent did not revise it.
 
 In a local DSH test, this prompt split the work into three separate foreground PowerShell calls, with a pause before each result.
 
