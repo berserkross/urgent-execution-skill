@@ -6,7 +6,7 @@ A portable Markdown skill for session-scoped agent workflows and progress report
 
 ## Install v2 Lite
 
-1. [Download the portable ZIP and SHA-256 checksum](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite).
+1. [Download the portable ZIP and SHA-256 checksum](https://github.com/berserkross/urgent-execution-skill/releases/latest).
 2. Use `DEPLOY.zh-CN.md` or `INSTALL-PROMPT.zh-CN.md` bundled in the ZIP. For a source checkout, use this [installation guide](INSTALL.md). Confirm which instruction file your host loads before applying changes.
 3. For a host with custom instructions only, paste `PASTE.zh-CN.md` from the same package or [source checkout](lite/PASTE.zh-CN.md).
 
@@ -20,11 +20,11 @@ Put a command on the first line of your own message. Put the task on the next li
 | Extra | `【急急如律令extra】` or `/urgent-extra` |
 | OFF | `【return 0】` or `/urgent-off` |
 
-New sessions and forks start OFF. Ordinary ON clears Extra. Switching modes keeps authorized work running and leaves permissions and approvals in force. The released `v2.0-lite` package ignores ASCII case for Extra only. In this checkout all commands ignore ASCII case, including `/URGENT` and `【RETURN 0】`. Use lowercase across versions. If your host intercepts slash input, use the Chinese form.
+New sessions and forks start OFF. Ordinary ON clears Extra. Switching modes keeps authorized work running and leaves permissions and approvals in force. `v2.0-lite` ignored ASCII case for Extra only. Starting with `v2.0.1-lite`, all commands ignore ASCII case, including `/URGENT` and `【RETURN 0】`. Use lowercase across versions. If your host intercepts slash input, use the Chinese form.
 
 ## Extra in action on DeepSeek Harness (DSH)
 
-The PowerShell example below is historical. In a [separate DSH Web test](reports/dsh-lite.zh-CN.md), the candidate used a synthetic timer. Chrome showed both progress updates before the final reply. The turn took 132 seconds, beyond the initial 80–95 second estimate. The agent did not revise it.
+In an [isolated DSH Web test](reports/dsh-lite.zh-CN.md), a stage expected to take 6 seconds took 45. Extra withdrew its estimate before the last stage finished and explained why it could not give a reliable new one. The earlier PowerShell example below shows how updates appear between stages.
 
 In a local DSH test, this prompt split the work into three separate foreground PowerShell calls, with a pause before each result.
 

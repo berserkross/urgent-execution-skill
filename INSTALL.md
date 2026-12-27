@@ -1,8 +1,8 @@
 # Install v2 Lite
 
-[简体中文](INSTALL.zh-CN.md) · [Latest public Lite package](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite)
+[简体中文](INSTALL.zh-CN.md) · [Latest public Lite package](https://github.com/berserkross/urgent-execution-skill/releases/latest)
 
-For the published ZIP, verify the SHA-256 and follow `DEPLOY.zh-CN.md` inside the extracted `ue2-lite/` directory. Its installer has a different option set. The commands below are for this source checkout.
+For the published ZIP, verify the SHA-256 and follow `DEPLOY.zh-CN.md` inside the extracted `ue2-lite/` directory. The older `v2.0-lite` installer has a different option set. The commands below are for this source checkout.
 
 1. Open `lite/`.
 2. Identify one instruction file your host actually loads. Check for existing routes at both project and user scope. For a text-only host, paste the entire [inline block](lite/PASTE.zh-CN.md) from your chosen version.

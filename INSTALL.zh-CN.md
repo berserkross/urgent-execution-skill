@@ -1,8 +1,8 @@
 # 安装 v2 Lite
 
-[English](INSTALL.md) · [下载正式包及校验文件](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite)
+[English](INSTALL.md) · [下载正式包及校验文件](https://github.com/berserkross/urgent-execution-skill/releases/latest)
 
-正式 ZIP 用户请核对 SHA-256，再按解压目录 `ue2-lite/` 内的 `DEPLOY.zh-CN.md` 操作。正式包支持的参数与下文不同。以下命令适用于本分支源码。
+正式 ZIP 用户请核对 SHA-256，再按解压目录 `ue2-lite/` 内的 `DEPLOY.zh-CN.md` 操作。旧包 `v2.0-lite` 支持的参数与下文不同。以下命令适用于本分支源码。
 
 1. 进入 `lite/`。
 2. 确认宿主实际加载的入口，检查项目级和用户级规则是否重复。只有文本入口时，粘贴所选版本的[完整内联指令](lite/PASTE.zh-CN.md)。也可使用[安装 Prompt](lite/INSTALL-PROMPT.zh-CN.md)。

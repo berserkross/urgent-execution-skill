@@ -6,7 +6,7 @@
 
 ## 安装 v2 Lite
 
-1. [下载便携 ZIP 和 SHA-256 校验文件](https://github.com/berserkross/urgent-execution-skill/releases/tag/v2.0-lite)。
+1. [下载便携 ZIP 和 SHA-256 校验文件](https://github.com/berserkross/urgent-execution-skill/releases/latest)。
 2. 便携包请使用解压目录内的 `DEPLOY.zh-CN.md` 或 `INSTALL-PROMPT.zh-CN.md`。源码安装请看[本分支安装指南](INSTALL.zh-CN.md)。应用变更前先确认宿主实际加载的指令入口。
 3. 只有自定义指令的宿主可粘贴同版本的 `PASTE.zh-CN.md`，也可从[本分支](lite/PASTE.zh-CN.md)取用。
 
@@ -20,11 +20,11 @@
 | Extra | `【急急如律令extra】` 或 `/urgent-extra` |
 | 关闭 | `【return 0】` 或 `/urgent-off` |
 
-新会话和新分叉默认关闭。普通开启会清除 Extra。切换模式后，已授权的工作继续，原有权限和审批规则保持有效。正式包 `v2.0-lite` 仅 Extra 忽略 ASCII 字母大小写。本分支所有口令均忽略 ASCII 字母大小写，`/URGENT` 和 `【RETURN 0】` 也会切换状态。跨版本使用时请写小写。宿主拦截斜杠输入时，请用中文口令。
+新会话和新分叉默认关闭。普通开启会清除 Extra。切换模式后，已授权的工作继续，原有权限和审批规则保持有效。旧包 `v2.0-lite` 仅 Extra 忽略 ASCII 字母大小写。从 `v2.0.1-lite` 起所有口令均忽略 ASCII 字母大小写，`/URGENT` 和 `【RETURN 0】` 也会切换状态。跨版本使用时请写小写。宿主拦截斜杠输入时，请用中文口令。
 
 ## Extra 实例 · DeepSeek Harness（DSH）
 
-下方是历史 PowerShell 示例。另一次[候选版 DSH Web 复验](reports/dsh-lite.zh-CN.md)使用合成计时工具，Chrome 在最终答复前显示了两次阶段进度。完整回合约 132 秒，超过首次预计的 80–95 秒，期间未修正估时。
+在[隔离 DSH Web 复验](reports/dsh-lite.zh-CN.md)中，原预计 6 秒的阶段用了 45 秒。Extra 在最后一段结束前撤回旧估计，并解释了为何暂时无法可靠重估。下方保留早期 PowerShell 示例，展示阶段之间的汇报。
 
 这次本机 DSH 测试把任务拆成三次独立的前台 PowerShell 调用，每次等待后再输出结果。
 
